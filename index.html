@@ -94,6 +94,7 @@ select,input[type=text],input[type=number]{background:#0e1529;color:var(--tx);bo
 .mini .tvc{fill:#f59e0b}
 .mini .tvp{fill:#a78bfa}
 .mini .tvh{font-weight:700}
+.sublbl{font-size:12px;color:var(--mut);margin:8px 0 4px}
 .ptb{width:100%;max-width:380px;border-collapse:collapse;margin-top:6px;font-size:11.5px;text-align:center}
 .ptb th,.ptb td{border:1px solid var(--line);padding:3px 4px}
 .ptb th{color:var(--mut);font-weight:700}
@@ -141,11 +142,9 @@ select,input[type=text],input[type=number]{background:#0e1529;color:var(--tx);bo
   <label>Match when</label><div class="chips" id="pmode"></div>
   <div class="note" id="pmnote"></div>
   <label>Price used for the crossing (instead of Close)</label><div class="chips" id="psrc"></div>
-  <label>Conditions: tap a timeframe under each level and that timeframe's level is checked (you can select several)</label><div id="lv"></div>
+  <label>Conditions: for each level pick its timeframes, then its own Condition, Level from and Multiple-timeframes setting</label><div id="lv"></div>
   <div class="mag" style="margin-top:10px">
-    <div>Direction<div class="chips" id="side"></div></div>
-    <div>Level from<div class="chips" id="lmode"></div></div>
-    <div>Multiple levels<div class="chips" id="comb"></div></div>
+    <div>Between the levels above (when more than one level has a timeframe selected)<div class="chips" id="comb"></div></div>
   </div>
 </section>
 
@@ -202,6 +201,9 @@ const UNI=[['nifty50','Nifty 50'],['nifty200','Nifty 200'],['nifty500','Nifty 50
 const CTF=[['1m','1 min'],['5m','5 min'],['15m','15 min'],['30m','30 min'],['1h','1 hour'],['1D','Daily'],['1W','Weekly'],['1M','Monthly'],['1Q','Quarterly'],['6M','Half-yearly'],['1Y','Yearly']];
 const CTFV=CTF.map(x=>x[0]);
 const LTF=[['1D','Daily'],['1W','Weekly'],['1M','Monthly'],['1Q','Quarterly'],['6M','Half-yearly'],['1Y','Yearly']];
+const LCOND=['xa','xb','gte','lte','gt','lt'];
+const LCN={xa:'Crossed Above',xb:'Crossed Below',gte:'≥ Greater than or equal',lte:'≤ Less than or equal',gt:'> Greater than',lt:'< Less than'};
+const LSYM={xa:'▲',xb:'▼',gte:'≥',lte:'≤',gt:'>',lt:'<'};
 const SRCK=['c','h','l','o'],SRCN={c:'Close',h:'High',l:'Low',o:'Open'};
 const ALLTF=['1D','1W','1M','1Q','6M','1Y'];
 const LVCOL={L3:'#5cc8ff',R3:'#ff7eb8',S1:'#86efac',R1:'#fb923c'};
@@ -238,6 +240,9 @@ function fixS(){
   S.mas=S.mas.filter(m=>m&&typeof m==='object').map((m,i)=>{
     let id=String(m.id||'');if(!id||seen.has(id))id='m'+Date.now().toString(36)+i;seen.add(id);
     return{id,type:['sma','ema','hma'].includes(m.type)?m.type:'sma',n:Math.round(cl(m.n,2,500,20)),tf:['1D','1W','1M'].includes(m.tf)?m.tf:'1D',mode:MAMODES.includes(m.mode)?m.mode:'off'}});
+  {const old={cond:S.side==='below'?'xb':'xa',from:S.lmode==='cur'?'cur':'next',multi:S.comb==='all'?'all':'any'},lc={};
+   for(const k of Object.keys(DEF.lv)){const x=(S.lc||{})[k]||old;lc[k]={cond:LCOND.includes(x.cond)?x.cond:old.cond,from:x.from==='cur'?'cur':'next',multi:x.multi==='all'?'all':'any'}}
+   S.lc=lc}
   const lv={};for(const k of Object.keys(DEF.lv))lv[k]=Array.isArray((S.lv||{})[k])?S.lv[k].filter(t=>LTF.some(x=>x[0]===t)):[];S.lv=lv;
   S.scans=(Array.isArray(S.scans)?S.scans:['pivot']).filter((k,i,a)=>SCN[k]&&a.indexOf(k)===i);
   if(!CTFV.includes(S.mtf)){ // migrate old settings: MA conditions used to live inside Pivot Scan
@@ -261,13 +266,14 @@ const save=()=>{try{localStorage.cps_state=JSON.stringify(S)}catch(e){}};
 // ---------- saved settings (presets) ----------
 let PR=[];try{PR=JSON.parse(localStorage.cps_presets||'[]');if(!Array.isArray(PR))PR=[]}catch(e){PR=[]}
 const savePR=()=>{try{localStorage.cps_presets=JSON.stringify(PR)}catch(e){}};
-const PKEYS=['uni','ctf','mtf','lmode','side','comb','view','lv','mas','scans','scomb','ibtf','vtf','vol','ibmode','pmode','mmode','psrc','msrc','vcp'];
+const PKEYS=['uni','ctf','mtf','lmode','side','comb','view','lv','lc','mas','scans','scomb','ibtf','vtf','vol','ibmode','pmode','mmode','psrc','msrc','vcp'];
 const snap=()=>JSON.parse(JSON.stringify(Object.fromEntries(PKEYS.map(k=>[k,S[k]]))));
 function applyP(p){const x=JSON.parse(JSON.stringify(p.s||{}));
   for(const k of PKEYS)if(x[k]!==undefined)S[k]=x[k];
   if(x.mas===undefined&&x.ma){S.ma=x.ma;S.mas=null}
   if(x.scans===undefined)S.scans=['pivot'];
   if(x.mtf===undefined)S.mtf=undefined;
+  if(x.lc===undefined)S.lc=undefined;
   fixS();save()}
 (()=>{const d=PR.find(p=>p.d);if(d)applyP(d)})();
 let STK={};            // sym -> {n,sec,f:[flags]}
@@ -397,30 +403,28 @@ async function evalPivot(sym){
   const r={ok:false,hits:[]};
   const cs=await series(sym,S.ctf);
   if(cs.length<2)return r;
-  const n=cs.length,pk=S.psrc,last=cs[n-1][pk],prev=cs[n-2][pk],up=S.side==='above';
-  const crossed=(p,c,v)=>up?(p<=v&&c>v):(p>=v&&c<v);
+  const n=cs.length,pk=S.psrc,last=cs[n-1][pk],prev=cs[n-2][pk];
   const lb=cs[n-1],touch=S.pmode==='touch',touching=v=>lb.l<=v&&v<=lb.h;
+  const test=(c,v)=>c==='xa'?(touch?touching(v):(prev<=v&&last>v)):c==='xb'?(touch?touching(v):(prev>=v&&last<v)):c==='gte'?last>=v:c==='lte'?last<=v:c==='gt'?last>v:c==='lt'?last<v:false;
+  const lvAt=async(tf,from)=>{const ls=await series(sym,tf);const src=from==='next'?ls[ls.length-1]:ls[ls.length-2];return src?levelsFrom(src):null};
   let lvOk=true;
   const act=lvPairs();
   if(act.length){
-    const tfs=[...new Set(act.map(p=>p[1]))],LV={};
-    for(const tf of tfs){
-      const ls=await series(sym,tf);
-      const src=S.lmode==='next'?ls[ls.length-1]:ls[ls.length-2];
-      if(src)LV[tf]=levelsFrom(src)}
-    if(!Object.keys(LV).length)return r;
-    r._LV=LV;
-    const res=act.map(([k,tf])=>{const L=LV[tf];if(!L)return false;const ok=touch?touching(L[k]):crossed(prev,last,L[k]);if(ok)r.hits.push({t:'lv',k,tf,v:L[k],touch,src:pk});return ok});
-    lvOk=S.comb==='any'?res.some(Boolean):res.every(Boolean);
-  }
+    const perLevel=[];
+    for(const k of Object.keys(S.lv)){const tfs=S.lv[k];if(!tfs.length)continue;const c=S.lc[k],res=[],hh=[];
+      for(const tf of tfs){const L=await lvAt(tf,c.from);const ok=!!L&&test(c.cond,L[k]);if(ok)hh.push({t:'lv',k,tf,v:L[k],touch:touch&&(c.cond==='xa'||c.cond==='xb'),src:pk,cond:c.cond,from:c.from});res.push(ok)}
+      const lok=c.multi==='all'?res.every(Boolean):res.some(Boolean);
+      if(lok)r.hits.push(...hh);
+      perLevel.push(lok)}
+    lvOk=S.comb==='any'?perLevel.some(Boolean):perLevel.every(Boolean)}
   r.ok=lvOk;
   if(lvOk&&act.length){
     const lv=[];
     for(const tf of ALLTF){
       let ls;try{ls=await series(sym,tf)}catch(e){continue}
-      const src=S.lmode==='next'?ls[ls.length-1]:ls[ls.length-2];if(!src)continue;
-      const L=levelsFrom(src);
-      for(const k of ['L3','R3','S1','R1'])lv.push({k,tf,v:L[k],hit:r.hits.some(h=>h.t==='lv'&&h.k===k&&h.tf===tf)})}
+      for(const k of ['L3','R3','S1','R1']){
+        const src=S.lc[k].from==='next'?ls[ls.length-1]:ls[ls.length-2];if(!src)continue;
+        lv.push({k,tf,v:levelsFrom(src)[k],hit:r.hits.some(h=>h.t==='lv'&&h.k===k&&h.tf===tf)})}}
     r.map={bars:cs.slice(-14),cmp:cs[n-1].c,lv}}
   delete r._LV;
   return r}
@@ -534,11 +538,13 @@ function drawControls(){drawPresets();
   const MM=(k,v)=>chip(k,'cross','Crossed (previous close → latest close)',v==='cross','sm')+chip(k,'touch','Current candle is touching the level',v==='touch','sm');
   $('#psrc').innerHTML=SRCK.map(k=>chip('psrc',k,SRCN[k],S.psrc===k,'sm')).join('');$('#msrc').innerHTML=SRCK.map(k=>chip('msrc',k,SRCN[k],S.msrc===k,'sm')).join('');
   $('#pmode').innerHTML=MM('pmode',S.pmode);$('#psrc').style.opacity=S.pmode==='touch'?.4:1;$('#mmode').innerHTML=MM('mmode',S.mmode);
-  $('#pmnote').textContent=S.pmode==='touch'?'Shows the stock right now while the latest candle (of the timeframe above, e.g. 15 min / 1 hour) is trading through the level: candle Low ≤ level ≤ candle High. Direction is ignored The price option below does not apply here.':'Shows a stock only if the previous candle was on one side of the level and the latest candle is on the other side, using the price chosen below (Close by default).';
+  $('#pmnote').textContent=S.pmode==='touch'?'Shows the stock right now while the latest candle (of the timeframe above, e.g. 15 min / 1 hour) is trading through the level: candle Low ≤ level ≤ candle High. Applies to the Crossed Above / Crossed Below conditions only; ≥ ≤ > < work as normal. The price option below does not apply to touching.':'Shows a stock only if the previous candle was on one side of the level and the latest candle is on the other side, using the price chosen below (Close by default).';
   $('#mtf').innerHTML=CTF.map(([v,l])=>chip('mtf',v,l,S.mtf===v)).join('');
-  $('#lv').innerHTML=Object.entries(LVN).map(([k,l])=>`<div class="lvr"><div class="lvn">${l}</div><div class="chips">${LTF.map(([v,n])=>`<button class="chip lv sm ${S.lv[k].includes(v)?'on':''}" data-g="lv" data-l="${k}" data-v="${v}">${n}</button>`).join('')}</div></div>`).join('');
-  $('#side').innerHTML=chip('side','above','Crossed Above',S.side==='above','sm')+chip('side','below','Crossed Below',S.side==='below','sm');
-  $('#lmode').innerHTML=chip('lmode','next','Next period',S.lmode==='next','sm')+chip('lmode','cur','Current period',S.lmode==='cur','sm');
+  const lcc=(k,f,v,l,on)=>`<button class="chip sm ${on?'on':''}" data-g="lcf" data-l="${k}" data-f="${f}" data-v="${v}">${l}</button>`;
+  $('#lv').innerHTML=Object.entries(LVN).map(([k,l])=>{const c=S.lc[k];return `<div class="lvr"><div class="lvn">${l}</div><div class="chips">${LTF.map(([v,n])=>`<button class="chip lv sm ${S.lv[k].includes(v)?'on':''}" data-g="lv" data-l="${k}" data-v="${v}">${n}</button>`).join('')}</div>
+    <div class="sublbl">Condition</div><div class="chips">${LCOND.map(v=>lcc(k,'cond',v,LCN[v],c.cond===v)).join('')}</div>
+    <div class="mag"><div>Level from<div class="chips">${lcc(k,'from','next','Next period',c.from==='next')+lcc(k,'from','cur','Current period',c.from==='cur')}</div></div>
+    <div>Multiple timeframes<div class="chips">${lcc(k,'multi','any','Any (OR)',c.multi==='any')+lcc(k,'multi','all','All (AND)',c.multi==='all')}</div></div></div></div>`}).join('');
   $('#comb').innerHTML=chip('comb','any','Any (OR)',S.comb==='any','sm')+chip('comb','all','All (AND)',S.comb==='all','sm');
   $('#ibmode').innerHTML=chip('ibmode','form','Inside bar formed',S.ibmode==='form','sm')+chip('ibmode','brk','Last candle high broken (breakout)',S.ibmode==='brk','sm');
   $('#ibtf').innerHTML=MATF.map(([v,l])=>chip('ibtf',v,l,S.ibtf===v)).join('');
@@ -570,6 +576,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-g]');
   if(b){const g=b.dataset.g,v=b.dataset.v;
     if(g==='lv'){const a=S.lv[b.dataset.l],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+    else if(g==='lcf')S.lc[b.dataset.l][b.dataset.f]=v;
     else if(g==='scan'){const i=S.scans.indexOf(v);i<0?S.scans.push(v):S.scans.splice(i,1)}
     else if(g==='vreq')S.vcp.req=+v;
     else if(g==='vmult')S.vol.mult=+v;
@@ -654,10 +661,10 @@ function pivotMap(m){
   const lab=m.lv.map(l=>({y:y(l.v),x:x0+LEN[l.tf]+5,t:`${LTFS[l.tf]} ${fmt(l.v)}`,f:LVCOL[l.k],b:l.hit})).sort((a,b)=>a.y-b.y);
   for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+9.5)lab[k].y=lab[k-1].y+9.5;
   lab.forEach(o=>s+=`<rect x="${o.x-1}" y="${o.y-6}" width="${o.t.length*5.6+3}" height="9.5" rx="2" fill="#0e1529" opacity=".85"/><text x="${o.x}" y="${o.y+2}" fill="${o.f}" ${o.b?'font-weight="700"':''}>${o.t}</text>`);
-  return s+`</svg><div class="note"><b style="color:${LVCOL.L3}">Camarilla L3</b> · <b style="color:${LVCOL.R3}">Camarilla R3</b> · <b style="color:${LVCOL.S1}">Pivot S1</b> · <b style="color:${LVCOL.R1}">Pivot R1</b> · line length short→long = D, W, M, Q, H, Y · blue dot = current price · dotted line + dot = level near the current price · thick = matched · ${S.lmode==='next'?'Next':'Current'} period</div>`}
-function pivotBadges(p){const up=S.side==='above',ar=up?'▲':'▼';
+  return s+`</svg><div class="note"><b style="color:${LVCOL.L3}">Camarilla L3</b> · <b style="color:${LVCOL.R3}">Camarilla R3</b> · <b style="color:${LVCOL.S1}">Pivot S1</b> · <b style="color:${LVCOL.R1}">Pivot R1</b> · line length short→long = D, W, M, Q, H, Y · blue dot = current price · dotted line + dot = level near the current price · thick = matched · ${(()=>{const f=[...new Set(Object.values(S.lc).map(c=>c.from))];return f.length===1?(f[0]==='next'?'Next':'Current')+' period':'Next / Current period as set per level'})()}</div>`}
+function pivotBadges(p){
   return p.hits.map(h=>h.t==='lv'
-    ?`<span class="b ${h.touch||up?'':'d'}">${h.touch?'◆ Touching':(h.src&&h.src!=='c'?SRCN[h.src]+' ':'')+ar} ${LTFS[h.tf]} ${S.lmode==='next'?'Next':'Cur'} ${LVN[h.k]} <i>${fmt(h.v)}</i></span>`
+    ?`<span class="b ${h.touch||!['xb','lte','lt'].includes(h.cond)?'':'d'}">${h.touch?'◆ Touching':(h.src&&h.src!=='c'?SRCN[h.src]+' ':'')+LSYM[h.cond]} ${LTFS[h.tf]} ${h.from==='next'?'Next':'Cur'} ${LVN[h.k]} <i>${fmt(h.v)}</i></span>`
     :`<span class="b ${(!h.touch&&(h.mode==='xb'||h.mode==='lte'))?'d':''}">${h.touch?'◆ Touching':(h.src&&h.src!=='c'?SRCN[h.src]+' ':'')+MAT[h.mode]} ${h.name} <i>${fmt(h.v)}</i></span>`).join('')}
 function row(r){
   const act=activeScans(),c=r.chg>=0?'up':'dn',R=r.res;
