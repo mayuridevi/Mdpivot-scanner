@@ -101,12 +101,62 @@ select,input[type=text],input[type=number]{background:#0e1529;color:var(--tx);bo
 .ptb td.hit{font-weight:800;background:rgba(255,255,255,.07)}
 .dl{display:inline-flex;gap:6px;flex-wrap:wrap;vertical-align:middle}
 .dsh{display:inline-flex;align-items:center;gap:2px}
+
+/* ===== redesign ===== */
+body{background:radial-gradient(1200px 500px at 50% -200px,#16234a 0,var(--bg) 60%) no-repeat,var(--bg)}
+header{background:rgba(11,16,32,.92);backdrop-filter:blur(8px)}
+h1{font-size:17px;letter-spacing:.2px}
+.hbtns{display:flex;gap:6px}
+.ib{border-radius:10px}
+.panel{border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+#builder{padding:2px 0}
+.ui-card{margin:10px 12px;background:linear-gradient(180deg,#141d37,#111830);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.25);overflow:hidden}
+.ui-card.on{border-color:rgba(47,155,255,.55);box-shadow:0 4px 22px rgba(47,155,255,.12)}
+.ui-head{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer}
+.ui-ico{width:36px;height:36px;border-radius:11px;background:#0e1529;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px;flex:0 0 auto}
+.ui-card.on .ui-ico{background:rgba(47,155,255,.15);border-color:rgba(47,155,255,.5)}
+.ui-tt{flex:1;min-width:0}
+.ui-tt b{display:block;font-size:14.5px}
+.ui-tt small{display:block;color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ui-card.on .ui-tt small{color:#9cc9ff}
+.ui-chev{color:var(--mut);font-size:15px;transition:transform .15s}
+.ui-open>.ui-head .ui-chev,.ui-open>.ui-ah .ui-chev{transform:rotate(180deg)}
+.ui-sw{width:44px;height:26px;border-radius:999px;background:#0e1529;border:1px solid var(--line);position:relative;flex:0 0 auto;padding:0}
+.ui-sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#6b7899;transition:all .15s}
+.ui-sw.on{background:var(--acc);border-color:var(--acc)}
+.ui-sw.on::after{left:20px;background:#fff}
+.ui-body{padding:2px 12px 14px;border-top:1px solid var(--line)}
+.ui-fld{margin-top:10px}
+.ui-lab{color:var(--mut);font-size:11.5px;margin:0 0 4px 2px;font-weight:600;letter-spacing:.02em}
+.ui-dd{position:relative}
+.ui-dd select{appearance:none;-webkit-appearance:none;width:100%;padding:10px 34px 10px 12px;border-radius:11px;background:#0e1529;border:1px solid var(--line);color:var(--tx);font-size:14px}
+.ui-dd::after{content:"▾";position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--acc);pointer-events:none;font-size:14px}
+.ui-dd select:focus{outline:none;border-color:var(--acc)}
+.ui-dd.dim{opacity:.45}
+.ui-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ui-sub{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:#0e1529;overflow:hidden}
+.ui-ah{display:flex;align-items:center;gap:9px;padding:10px 12px;cursor:pointer}
+.ui-dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+.ui-ah b{flex:1;min-width:0;font-size:13px}
+.ui-ah small{color:var(--mut);font-size:11px;margin-left:6px;font-weight:400}
+.ui-ab{padding:2px 12px 12px;border-top:1px solid var(--line)}
+.ui-sub.on{border-color:rgba(34,197,94,.55)}
+.ui-info{margin-top:10px;border-radius:10px;border:1px dashed var(--line)}
+.ui-info .ui-ah{padding:8px 10px;color:var(--mut);font-size:12px}
+.ui-info .ui-ab{color:var(--mut);font-size:11.5px;line-height:1.5}
+.ui-warn{margin:10px 12px 0;padding:9px 12px;border-radius:12px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);color:var(--warn);font-size:12px}
+.ui-row2{display:flex;gap:8px;align-items:center;margin-top:10px}
+.ui-row2 .ib{flex:1}
+.chips .chip{padding:7px 13px}
+.chip.on{box-shadow:0 0 0 2px rgba(47,155,255,.18)}
+.ui-top .ui-body{border-top:0;padding-top:4px}
+.sec,.panel{border-radius:14px}
 </style>
 </head>
 <body>
 <header>
   <h1>📈 Pivot Cross Scanner</h1>
-  <div><button class="ib" id="gear">⚙ Settings</button></div>
+  <div class="hbtns"><button class="ib" id="jump">⬇ Results</button><button class="ib" id="gear">⚙</button></div>
 </header>
 
 <section class="panel" id="set">
@@ -125,71 +175,7 @@ select,input[type=text],input[type=number]{background:#0e1529;color:var(--tx);bo
   <div class="note">💾 Update = overwrite that name with the current settings. ⭐ = apply automatically when the app opens. 🗑 = delete.</div>
 </section>
 
-<section class="panel">
-  <label>Scans (select one or more)</label><div class="chips" id="scans"></div>
-  <label>When more than one scan is selected</label><div class="chips" id="scomb"></div>
-  <div class="note" id="scnote"></div>
-</section>
-
-<section class="panel">
-  <label>Universe</label><div class="chips" id="uni"></div>
-  <label>View</label><div class="chips" id="view"></div>
-</section>
-
-<section class="panel" id="bx-pivot">
-  <div class="ttl">Pivot Scan</div>
-  <label>Latest Close timeframe</label><div class="chips" id="ctf"></div>
-  <label>Match when</label><div class="chips" id="pmode"></div>
-  <div class="note" id="pmnote"></div>
-  <label>Price used for the crossing (instead of Close)</label><div class="chips" id="psrc"></div>
-  <label>Conditions: for each level pick its timeframes, then its own Condition, Level from and Multiple-timeframes setting</label><div id="lv"></div>
-  <div class="mag" style="margin-top:10px">
-    <div>Between the levels above (when more than one level has a timeframe selected)<div class="chips" id="comb"></div></div>
-  </div>
-</section>
-
-<section class="panel" id="bx-ma">
-  <div class="ttl">MA Scan</div>
-  <label>Latest Close timeframe</label><div class="chips" id="mtf"></div>
-  <label>Match when (for Crossed Above / Below conditions)</label><div class="chips" id="mmode"></div>
-  <label>Price used for the comparison (instead of Close)</label><div class="chips" id="msrc"></div>
-  <label>Moving Average filters: tap an MA to open its options. Close is taken from the Latest Close timeframe above. All MAs with a condition must match together.</label>
-  <div id="ma"></div>
-  <div class="tools" style="margin:8px 0 0"><button class="ib" id="maadd">➕ Add another MA</button></div>
-</section>
-
-<section class="panel" id="bx-s2">
-  <div class="ttl">Stage 2</div>
-  <label>Timeframe (select one or more)</label><div class="chips" id="s2t"></div>
-  <div class="chips" id="s2c" style="margin-top:6px"></div>
-  <div class="note">Pick Daily, Weekly and/or Monthly. Any (OR) = at least one chosen timeframe passes; All (AND) = every chosen timeframe passes. Daily uses SMA 50 / 150 / 200 and a 252-bar year. Weekly uses the same periods in weeks (SMA 10 / 30 / 40, 52 weeks). Monthly uses SMA 3 / 7 / 10 and 12 months. Rules (Stage 2 uptrend): (1) Close above SMA 150 and SMA 200. (2) SMA 150 above SMA 200. (3) SMA 200 rising versus 1 month ago. (4) SMA 50 above SMA 150 and SMA 200. (5) Close above SMA 50. (6) Close at least 30% above the 52-week low. (7) Close within 25% of the 52-week high.</div>
-</section>
-
-<section class="panel" id="bx-ib">
-  <div class="ttl">Inside Bar</div>
-  <label>1. Inside bar formed on (leave all off to skip this check)</label><div class="chips" id="ibf"></div>
-  <div class="chips" id="ibfc" style="margin-top:6px"></div>
-  <label>2. Baby-candle breakout of an inside bar on (leave all off to skip this check)</label><div class="chips" id="ibb"></div>
-  <div class="chips" id="ibbc" style="margin-top:6px"></div>
-  <div class="note">Mother candle = the bigger candle. Baby candle(s) = the latest candle(s) completely inside the mother's high and low.<br><b>1. Formed:</b> the timeframe's latest candle is an inside bar right now.<br><b>2. Breakout:</b> on that timeframe a mother + baby inside bar had formed on the previous candle(s) and the current price is now above the baby's high.<br>If you pick both, the breakout inside bar (for example Daily or Weekly) must lie completely inside the range of the formed bigger-timeframe inside bar (for example Monthly). Any (OR) = at least one of the chosen timeframes; All (AND) = every chosen timeframe. Tip: add Stage 2 / Stage 2 VCP with "All selected (AND)" to see only those stocks.</div>
-</section>
-
-<section class="panel" id="bx-vcp">
-  <div class="ttl">Stage 2 VCP (perfect flag)</div>
-  <label>Timeframe (select one or more)</label><div class="chips" id="vcpt"></div>
-  <div class="chips" id="vcpc" style="margin-top:6px"></div>
-  <div class="note">Pick Daily, Weekly and/or Monthly (Any = OR, All = AND). Weekly and Monthly use the same rules with all bar counts scaled to the timeframe (for example a 5-day base becomes 1 week); on Monthly there are very few bars, so treat it as a rough guide. Rules: (1) Stage 2 uptrend. (2) Strong and smooth prior uptrend. (3) Good volume activity. (4) Orderly pullback, no loose or wide moves. (5) Base not deeper than the max depth. (6) Constructive base: length in range, close above SMA 50 and in the upper half of the base. (7) Young trend: 1st or 2nd flag. (8) Volume contracting from left to right.</div>
-  <div class="mag" id="vcpset" style="margin-top:8px"></div>
-  <label>Rules required to pass</label><div class="chips" id="vreq"></div>
-</section>
-
-<section class="panel" id="bx-vol">
-  <div class="ttl">Volume Spike</div>
-  <label>Latest candle timeframe</label><div class="chips" id="vtf"></div>
-  <label>Spike = latest candle volume is at least this many times its average volume</label><div class="chips" id="vmult"></div>
-  <div class="mag" style="margin-top:8px"><div>Average volume period (SMA of the previous candles)<input type="number" inputmode="numeric" data-vv="n" id="vn"></div><div>Candle colour<div class="chips" id="vgreen"></div></div></div>
-  <div class="note">Latest candle volume ÷ average volume of the previous N candles (SMA, the latest candle is not included). For a candle that is still forming (15 min, 1 hour, today's Daily) the volume so far is counted, so a spike may appear later in the candle.</div>
-</section>
+<main id="builder"></main>
 
 <div id="status"></div>
 <div id="counts"></div>
@@ -263,7 +249,7 @@ function fixS(){
    for(const k of ['s2','vcpt']){const o=S[k]&&typeof S[k]==='object'?S[k]:{t:['1D'],c:'any'};S[k]={t:tf2(o.t),c:o.c==='all'?'all':'any'}}}
   {const tfs=a=>(Array.isArray(a)?a:[]).filter(t=>['1D','1W','1M'].includes(t));
    const o=S.ib&&typeof S.ib==='object'?S.ib:(S.ibmode==='brk'?{f:[],b:[S.ibtf]}:{f:[S.ibtf],b:[]});
-   S.ib={f:tfs(o.f),fc:o.fc==='all'?'all':'any',b:tfs(o.b),bc:o.bc==='all'?'all':'any'}}
+   S.ib={f:tfs(o.f),fc:o.fc==='all'?'all':'any',b:tfs(o.b),bc:o.bc==='all'?'all':'any',m:tfs(o.m),mc:o.mc==='all'?'all':'any'}}
   S.vtf=CTFV.includes(S.vtf)?S.vtf:'1D';
   {const o=Object.assign({},DEF.vol,S.vol||{});o.n=Math.round(cl(o.n,3,200,20));o.mult=cl(o.mult,1,50,2);o.green=o.green?1:0;S.vol=o}
   S.psrc=SRCK.includes(S.psrc)?S.psrc:'c';S.msrc=SRCK.includes(S.msrc)?S.msrc:'c';S.pmode=S.pmode==='touch'?'touch':'cross';S.mmode=S.mmode==='touch'?'touch':'cross';
@@ -337,7 +323,7 @@ const maName=m=>m.type.toUpperCase()+' '+m.n+' '+TFN[m.tf];
 const anyMA=()=>S.mas.some(m=>m.mode!=='off');
 const lvPairs=()=>Object.entries(S.lv).flatMap(([k,a])=>a.map(tf=>[k,tf]));
 const anyLv=()=>lvPairs().length>0;
-const activeScans=()=>S.scans.filter(k=>k==='pivot'?anyLv():k==='ma'?anyMA():k==='ib'?(S.ib.f.length>0||S.ib.b.length>0):k==='s2'?S.s2.t.length>0:k==='vcp'?S.vcpt.t.length>0:true);
+const activeScans=()=>S.scans.filter(k=>k==='pivot'?anyLv():k==='ma'?anyMA():k==='ib'?(S.ib.f.length>0||S.ib.b.length>0||S.ib.m.length>0):k==='s2'?S.s2.t.length>0:k==='vcp'?S.vcpt.t.length>0:true);
 
 // Stage 2 (daily bars)
 const TFC={'1D':{sc:1,m1:50,m2:150,m3:200,sl:22,yr:252,min:222,vmin:260},'1W':{sc:5,m1:10,m2:30,m3:40,sl:4,yr:52,min:48,vmin:110},'1M':{sc:21,m1:3,m2:7,m3:10,sl:1,yr:12,min:14,vmin:40}};
@@ -354,6 +340,12 @@ function insideBrk(b){ // previous candle was an inside (baby) candle and the la
   const baby=b[n-2],last=b[n-1];if(!(last.c>baby.h))return null;
   const kk=n-2-ib.babies,s=Math.max(0,kk-7);
   return{m:ib.m,babies:ib.babies,cmp:last.c,ctx:b.slice(s),mi:kk-s,trig:baby.h}}
+function motherBrk(b){ // an inside bar (mother+babies) existed before the latest candle and the latest candle's close is now above the MOTHER high
+  const n=b.length;if(n<4)return null;
+  const ib=insideBar(b.slice(0,-1));if(!ib)return null;
+  const last=b[n-1];if(!(last.c>ib.m.h))return null;
+  const kk=n-2-ib.babies,s=Math.max(0,kk-7);
+  return{m:ib.m,babies:ib.babies,cmp:last.c,ctx:b.slice(s),mi:kk-s,trig:ib.m.h,mb:true}}
 function insideBar(b){
   const n=b.length;if(n<3)return null;
   const inside=(x,m)=>x.h<m.h&&x.l>m.l;
@@ -363,8 +355,8 @@ function insideBar(b){
   return{m:b[k],babies:n-1-k,cmp:b[n-1].c,ctx:b.slice(s),mi:k-s}}
 
 async function evalIB(sym){
-  const F=S.ib.f,B=S.ib.b,rk={'1D':1,'1W':2,'1M':3},ser={};
-  for(const tf of new Set([...F,...B]))ser[tf]=await series(sym,tf);
+  const F=S.ib.f,B=S.ib.b,M=S.ib.m,rk={'1D':1,'1W':2,'1M':3},ser={};
+  for(const tf of new Set([...F,...B,...M]))ser[tf]=await series(sym,tf);
   const fres=F.map(tf=>({tf,ib:insideBar(ser[tf])}));
   if(F.length&&!(S.ib.fc==='all'?fres.every(x=>x.ib):fres.some(x=>x.ib)))return{ok:false};
   const okF=fres.filter(x=>x.ib),outer=okF.length?okF.reduce((a,b)=>rk[b.tf]>rk[a.tf]?b:a):null;
@@ -372,7 +364,11 @@ async function evalIB(sym){
     if(ib&&outer&&rk[tf]<rk[outer.tf]){const bf=ser[outer.tf][ser[outer.tf].length-1];if(!(ib.m.h<=bf.h&&ib.m.l>=bf.l))ib=null}
     return{tf,ib}});
   if(B.length&&!(S.ib.bc==='all'?bres.every(x=>x.ib):bres.some(x=>x.ib)))return{ok:false};
-  const items=[...okF.map(x=>({role:'formed',tf:x.tf,ib:x.ib})),...bres.filter(x=>x.ib).map(x=>({role:'breakout',tf:x.tf,ib:x.ib}))];
+  const mres=M.map(tf=>{let ib=motherBrk(ser[tf]);
+    if(ib&&outer&&rk[tf]<rk[outer.tf]){const bf=ser[outer.tf][ser[outer.tf].length-1];if(!(ib.m.h<=bf.h&&ib.m.l>=bf.l))ib=null}
+    return{tf,ib}});
+  if(M.length&&!(S.ib.mc==='all'?mres.every(x=>x.ib):mres.some(x=>x.ib)))return{ok:false};
+  const items=[...okF.map(x=>({role:'formed',tf:x.tf,ib:x.ib})),...bres.filter(x=>x.ib).map(x=>({role:'breakout',tf:x.tf,ib:x.ib})),...mres.filter(x=>x.ib).map(x=>({role:'mbreak',tf:x.tf,ib:x.ib}))];
   return items.length?{ok:true,items}:{ok:false}}
 async function evalVol(sym){
   const b=await series(sym,S.vtf),N=S.vol.n,n=b.length;
@@ -547,57 +543,114 @@ const fmt=n=>n==null?'-':n.toLocaleString('en-IN',{maximumFractionDigits:2});
 const pct=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const chip=(g,v,l,on,cls='')=>`<button class="chip ${cls} ${on?'on':''}" data-g="${g}" data-v="${v}">${l}</button>`;
-function drawMAs(){
-  const el=$('#ma');if(!el)return;
-  el.innerHTML=S.mas.map(m=>{const o=openMA.has(m.id);
-    return `<div class="marow ${m.mode!=='off'?'on':''}"><div class="mah" data-m="tog" data-id="${m.id}"><b>${maName(m)} · ${m.mode==='off'?'Off':MAT[m.mode]}</b><span>${o?'▾':'▸'}</span></div>${o?`<div class="mab">
-<div class="lab">Type</div><div class="chips">${MATYPES.map(([v,t])=>`<button class="chip sm ${m.type===v?'on':''}" data-m="type" data-id="${m.id}" data-v="${v}">${t}</button>`).join('')}</div>
-<div class="lab">Period (number of candles)</div><input type="number" inputmode="numeric" min="2" max="500" value="${m.n}" data-m="n" data-id="${m.id}">
-<div class="lab">MA chart timeframe</div><div class="chips">${MATF.map(([v,t])=>`<button class="chip sm ${m.tf===v?'on':''}" data-m="tf" data-id="${m.id}" data-v="${v}">${t}</button>`).join('')}</div>
-<div class="lab">Condition</div><select data-m="mode" data-id="${m.id}">${MAOPT.map(([v,t])=>`<option value="${v}"${m.mode===v?' selected':''}>${t}</option>`).join('')}</select>
-<div class="tools" style="margin:10px 0 0"><button class="ib" data-m="del" data-id="${m.id}">🗑 Remove this MA</button></div></div>`:''}</div>`}).join('')}
+const drawMAs=()=>drawControls();
 function drawPresets(){
   const el=$('#plist');if(!el)return;
   el.innerHTML=PR.length?PR.map((p,i)=>`<div class="prow ${p.d?'dflt':''}"><button class="chip" data-p="load" data-i="${i}">${esc(p.n)}</button><button class="ib" data-p="upd" data-i="${i}">💾 Update</button><button class="ib" data-p="def" data-i="${i}">${p.d?'⭐':'☆'}</button><button class="ib" data-p="del" data-i="${i}">🗑</button></div>`).join(''):'<div class="note">No saved settings yet. Pick your settings below and tap 💾.</div>'}
+const openUI=new Set();
+const dd=(attrs,opts,cur,cls='')=>`<div class="ui-dd ${cls}"><select ${attrs}>${opts.map(([v,l])=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`;
+const fld=(lab,inner)=>`<div class="ui-fld"><div class="ui-lab">${lab}</div>${inner}</div>`;
+const chipsRow=(g,opts,sel)=>`<div class="chips">${opts.map(([v,l])=>chip(g,v,l,sel.includes(v))).join('')}</div>`;
+const ANYALL=[['any','Any (OR)'],['all','All (AND)']];
+const info=(key,title,html)=>`<div class="ui-info ${openUI.has(key)?'ui-open':''}"><div class="ui-ah" data-tg="${key}"><span>ⓘ</span><b>${title}</b><span class="ui-chev">▾</span></div>${openUI.has(key)?`<div class="ui-ab">${html}</div>`:''}</div>`;
+const tfShort=a=>a.length?a.map(t=>LTFS[t]).join(', '):'–';
+const MSYM={xa:'▲',xb:'▼',gte:'≥',lte:'≤'};
+function summ(k){
+  if(k==='pivot'){const a=Object.keys(LVN).filter(x=>S.lv[x].length).map(x=>`${x} ${tfShort(S.lv[x])} ${LSYM[S.lc[x].cond]}`);return a.length?a.join(' · '):'Tap to choose levels'}
+  if(k==='ma'){const a=S.mas.filter(m=>m.mode!=='off').map(m=>`${maName(m)} ${MSYM[m.mode]}`);return a.length?a.join(' · '):'Tap to set MA conditions'}
+  if(k==='s2')return S.s2.t.length?`${tfShort(S.s2.t)} · ${S.s2.c==='all'?'AND':'OR'}`:'Pick a timeframe';
+  if(k==='ib'){const p=[];if(S.ib.f.length)p.push('Formed '+tfShort(S.ib.f));if(S.ib.b.length)p.push('Baby brk '+tfShort(S.ib.b));if(S.ib.m.length)p.push('Mother brk '+tfShort(S.ib.m));return p.length?p.join(' · '):'Pick a timeframe'}
+  if(k==='vcp')return S.vcpt.t.length?`${tfShort(S.vcpt.t)} · ${S.vcpt.c==='all'?'AND':'OR'} · ${S.vcp.req} of 8 rules`:'Pick a timeframe';
+  if(k==='vol')return `${(CTF.find(x=>x[0]===S.vtf)||[0,S.vtf])[1]} · ${S.vol.mult}× · avg ${S.vol.n}`;
+  return ''}
+const SICON={pivot:'🎯',ma:'📉',s2:'🚀',ib:'🕯️',vcp:'🚩',vol:'🔊'};
+function maRows(){
+  return S.mas.map(m=>{const o=openMA.has(m.id);
+    return `<div class="ui-sub ${m.mode!=='off'?'on':''} ${o?'ui-open':''}"><div class="ui-ah" data-m="tog" data-id="${m.id}"><b>${maName(m)}<small>${m.mode==='off'?'Off':MAT[m.mode]}</small></b><span class="ui-chev">▾</span></div>${o?`<div class="ui-ab">
+${fld('Condition',dd(`data-m="mode" data-id="${m.id}"`,MAOPT,m.mode))}
+<div class="ui-grid">${fld('Type',dd(`data-m="type" data-id="${m.id}"`,MATYPES,m.type))}${fld('Period (candles)',`<input type="number" inputmode="numeric" min="2" max="500" value="${m.n}" data-m="n" data-id="${m.id}">`)}</div>
+${fld('MA chart timeframe',dd(`data-m="tf" data-id="${m.id}"`,MATF,m.tf))}
+<div class="ui-row2"><button class="ib" data-m="del" data-id="${m.id}">🗑 Remove this MA</button></div></div>`:''}</div>`}).join('')}
+function levelBlocks(){
+  return Object.entries(LVN).map(([k,l])=>{const c=S.lc[k],key='lv-'+k,o=openUI.has(key),on=S.lv[k].length>0;
+    const sm=on?`${tfShort(S.lv[k])} · ${LCN[c.cond].split(' ')[0]==='≥'||['≥','≤','>','<'].includes(LCN[c.cond][0])?LSYM[c.cond]:LCN[c.cond]} · ${c.from==='next'?'Next':'Current'}`:'Off';
+    return `<div class="ui-sub ${on?'on':''} ${o?'ui-open':''}"><div class="ui-ah" data-tg="${key}"><span class="ui-dot" style="background:${LVCOL[k]}"></span><b>${l}<small>${sm}</small></b><span class="ui-chev">▾</span></div>${o?`<div class="ui-ab">
+${fld('Timeframes (tap one or more)',`<div class="chips">${LTF.map(([v,n])=>`<button class="chip lv sm ${S.lv[k].includes(v)?'on':''}" data-g="lv" data-l="${k}" data-v="${v}">${n}</button>`).join('')}</div>`)}
+${fld('Condition',dd(`data-g="lcf" data-l="${k}" data-f="cond"`,LCOND.map(v=>[v,LCN[v]]),c.cond))}
+<div class="ui-grid">${fld('Level from',dd(`data-g="lcf" data-l="${k}" data-f="from"`,[['next','Next period'],['cur','Current period']],c.from))}${fld('Multiple timeframes',dd(`data-g="lcf" data-l="${k}" data-f="multi"`,ANYALL,c.multi))}</div></div>`:''}</div>`}).join('')}
+function scanBody(k){
+  if(k==='pivot')return `
+${fld('Latest Close timeframe',dd('data-g="ctf"',CTF,S.ctf))}
+<div class="ui-grid">${fld('Match when',dd('data-g="pmode"',[['cross','Crossed'],['touch','Touching level']],S.pmode))}${fld('Price used',dd('data-g="psrc"',SRCK.map(x=>[x,SRCN[x]]),S.psrc,S.pmode==='touch'?'dim':''))}</div>
+<div class="note">${S.pmode==='touch'?'Touching: shows the stock while the latest candle (Low ≤ level ≤ High) is trading through the level. Applies to Crossed Above / Below only; ≥ ≤ > < work as normal. The price option does not apply to touching.':'Crossed: the previous candle was on one side of the level and the latest candle is on the other side, using the price chosen (Close by default).'}</div>
+<div class="ui-lab" style="margin-top:12px">LEVELS · tap a level to set its timeframes and rules</div>
+${levelBlocks()}
+${fld('Between the levels (when more than one level has a timeframe)',dd('data-g="comb"',ANYALL,S.comb))}`;
+  if(k==='ma')return `
+${fld('Latest Close timeframe',dd('data-g="mtf"',CTF,S.mtf))}
+<div class="ui-grid">${fld('Match when',dd('data-g="mmode"',[['cross','Crossed'],['touch','Touching MA']],S.mmode))}${fld('Price used',dd('data-g="msrc"',SRCK.map(x=>[x,SRCN[x]]),S.msrc))}</div>
+<div class="note">Match when applies to Crossed Above / Below conditions. The price is taken from the Latest Close timeframe; each MA has its own type, period and timeframe. All MAs with a condition must match together.</div>
+<div class="ui-lab" style="margin-top:12px">MOVING AVERAGES</div>
+${maRows()}
+<div class="ui-row2"><button class="ib" data-m="add">➕ Add another MA</button></div>`;
+  if(k==='s2')return `
+${fld('Timeframes (tap one or more)',chipsRow('s2t',MATF,S.s2.t))}
+${fld('Between timeframes',dd('data-g="s2c"',ANYALL,S.s2.c))}
+${info('i-s2','How Stage 2 works','Any (OR) = at least one chosen timeframe passes; All (AND) = every chosen timeframe passes. Daily uses SMA 50 / 150 / 200 and a 252-bar year. Weekly uses the same periods in weeks (SMA 10 / 30 / 40, 52 weeks). Monthly uses SMA 3 / 7 / 10 and 12 months.<br>Rules: (1) Close above SMA 150 and SMA 200. (2) SMA 150 above SMA 200. (3) SMA 200 rising versus 1 month ago. (4) SMA 50 above SMA 150 and SMA 200. (5) Close above SMA 50. (6) Close at least 30% above the 52-week low. (7) Close within 25% of the 52-week high.')}`;
+  if(k==='ib')return `
+${fld('1 · Inside bar formed on',chipsRow('ibf',MATF,S.ib.f))}
+${fld('Between those timeframes',dd('data-g="ibfc"',ANYALL,S.ib.fc))}
+${fld('2 · Baby-candle breakout of an inside bar on',chipsRow('ibb',MATF,S.ib.b))}
+${fld('Between those timeframes',dd('data-g="ibbc"',ANYALL,S.ib.bc))}
+${fld('3 · Mother-candle high breakout on',chipsRow('ibm',MATF,S.ib.m))}
+${fld('Between those timeframes',dd('data-g="ibmc"',ANYALL,S.ib.mc))}
+<div class="note">Leave a step with no timeframe to skip that check.</div>
+${info('i-ib','How Inside Bar works','Mother candle = the bigger candle. Baby candle(s) = the latest candle(s) completely inside the mother\'s high and low.<br><b>1. Formed:</b> the timeframe\'s latest candle is an inside bar right now.<br><b>2. Breakout:</b> on that timeframe a mother + baby inside bar had formed on the previous candle(s) and the current price is now above the baby\'s high.<br><b>3. Mother High Breakout:</b> a mother + baby inside bar had formed on the previous candle(s) and the current price has now moved above the MOTHER candle\'s high (a stronger breakout than the baby high).<br>If you pick more than one step, each breakout inside bar (for example Daily or Weekly) must lie completely inside the range of the formed bigger-timeframe inside bar (for example Monthly). Tip: add Stage 2 / Stage 2 VCP with "All scans must match (AND)" to see only those stocks.')}`;
+  if(k==='vcp')return `
+${fld('Timeframes (tap one or more)',chipsRow('vcpt',MATF,S.vcpt.t))}
+<div class="ui-grid">${fld('Between timeframes',dd('data-g="vcpc"',ANYALL,S.vcpt.c))}${fld('Rules required to pass',dd('data-g="vreq"',[8,7,6,5].map(n=>[n,n+' of 8']),S.vcp.req))}</div>
+<div class="ui-grid">${[['pole','Min prior run-up % (pole)'],['depth','Max base depth %'],['minb','Min base days'],['maxb','Max base days']].map(([x,l])=>fld(l,`<input type="number" inputmode="decimal" data-vp="${x}" value="${S.vcp[x]}">`)).join('')}</div>
+${info('i-vcp','How Stage 2 VCP works','Weekly and Monthly use the same rules with all bar counts scaled to the timeframe (for example a 5-day base becomes 1 week); on Monthly there are very few bars, so treat it as a rough guide.<br>Rules: (1) Stage 2 uptrend. (2) Strong and smooth prior uptrend. (3) Good volume activity. (4) Orderly pullback, no loose or wide moves. (5) Base not deeper than the max depth. (6) Constructive base: length in range, close above SMA 50 and in the upper half. (7) Young trend: 1st or 2nd flag only. (8) Volume contracting in the base. "Rules required to pass" lets you loosen the match (8 of 8 is the strictest).')}`;
+  if(k==='vol')return `
+${fld('Latest candle timeframe',dd('data-g="vtf"',CTF,S.vtf))}
+<div class="ui-grid">${fld('Spike size (× average)',dd('data-g="vmult"',[1.5,2,3,5].map(m=>[m,m+'×']),S.vol.mult))}${fld('Average volume period',`<input type="number" inputmode="numeric" data-vv="n" value="${S.vol.n}">`)}</div>
+${fld('Candle colour',dd('data-g="vgreen"',[[0,'Any'],[1,'Green only (close > open)']],S.vol.green?1:0))}
+${info('i-vol','How Volume Spike works','Latest candle volume ÷ average volume of the previous N candles (SMA, the latest candle is not included). For a candle that is still forming (15 min, 1 hour, today\'s Daily) the volume so far is counted, so a spike may appear later in the candle.')}`;
+  return ''}
 function drawControls(){drawPresets();
-  $('#scans').innerHTML=SCANS.map(([k,l])=>chip('scan',k,l,S.scans.includes(k))).join('');
-  $('#scomb').innerHTML=chip('scomb','any','Any selected (OR)',S.scomb==='any','sm')+chip('scomb','all','All selected (AND)',S.scomb==='all','sm');
-  $('#scnote').textContent=S.scans.includes('pivot')&&!anyLv()?'Pivot Scan: pick at least one level timeframe.':S.scans.includes('ma')&&!anyMA()?'MA Scan: set a condition on at least one MA.':S.scans.includes('ib')&&!(S.ib.f.length||S.ib.b.length)?'Inside Bar: pick at least one timeframe in step 1 or step 2.':S.scans.includes('s2')&&!S.s2.t.length?'Stage 2: pick at least one timeframe.':S.scans.includes('vcp')&&!S.vcpt.t.length?'Stage 2 VCP: pick at least one timeframe.':S.scans.length>1?(S.scomb==='all'?'Showing only stocks that match ALL selected scans.':'Showing stocks that match ANY selected scan. Stocks matching several are marked ★ and listed first.'):'';
-  $('#uni').innerHTML=UNI.map(([v,l])=>chip('uni',v,l,S.uni===v)).join('');
-  $('#view').innerHTML=chip('view','sector','Sector-wise',S.view==='sector','sm')+chip('view','list','List',S.view==='list','sm');
-  $('#ctf').innerHTML=CTF.map(([v,l])=>chip('ctf',v,l,S.ctf===v)).join('');
-  const MM=(k,v)=>chip(k,'cross','Crossed (previous close → latest close)',v==='cross','sm')+chip(k,'touch','Current candle is touching the level',v==='touch','sm');
-  $('#psrc').innerHTML=SRCK.map(k=>chip('psrc',k,SRCN[k],S.psrc===k,'sm')).join('');$('#msrc').innerHTML=SRCK.map(k=>chip('msrc',k,SRCN[k],S.msrc===k,'sm')).join('');
-  $('#pmode').innerHTML=MM('pmode',S.pmode);$('#psrc').style.opacity=S.pmode==='touch'?.4:1;$('#mmode').innerHTML=MM('mmode',S.mmode);
-  $('#pmnote').textContent=S.pmode==='touch'?'Shows the stock right now while the latest candle (of the timeframe above, e.g. 15 min / 1 hour) is trading through the level: candle Low ≤ level ≤ candle High. Applies to the Crossed Above / Crossed Below conditions only; ≥ ≤ > < work as normal. The price option below does not apply to touching.':'Shows a stock only if the previous candle was on one side of the level and the latest candle is on the other side, using the price chosen below (Close by default).';
-  $('#mtf').innerHTML=CTF.map(([v,l])=>chip('mtf',v,l,S.mtf===v)).join('');
-  const lcc=(k,f,v,l,on)=>`<button class="chip sm ${on?'on':''}" data-g="lcf" data-l="${k}" data-f="${f}" data-v="${v}">${l}</button>`;
-  $('#lv').innerHTML=Object.entries(LVN).map(([k,l])=>{const c=S.lc[k];return `<div class="lvr"><div class="lvn">${l}</div><div class="chips">${LTF.map(([v,n])=>`<button class="chip lv sm ${S.lv[k].includes(v)?'on':''}" data-g="lv" data-l="${k}" data-v="${v}">${n}</button>`).join('')}</div>
-    <div class="sublbl">Condition</div><div class="chips">${LCOND.map(v=>lcc(k,'cond',v,LCN[v],c.cond===v)).join('')}</div>
-    <div class="mag"><div>Level from<div class="chips">${lcc(k,'from','next','Next period',c.from==='next')+lcc(k,'from','cur','Current period',c.from==='cur')}</div></div>
-    <div>Multiple timeframes<div class="chips">${lcc(k,'multi','any','Any (OR)',c.multi==='any')+lcc(k,'multi','all','All (AND)',c.multi==='all')}</div></div></div></div>`}).join('');
-  $('#comb').innerHTML=chip('comb','any','Any (OR)',S.comb==='any','sm')+chip('comb','all','All (AND)',S.comb==='all','sm');
-  $('#s2t').innerHTML=MATF.map(([v,l])=>chip('s2t',v,l,S.s2.t.includes(v))).join('');
-  $('#s2c').innerHTML=chip('s2c','any','Any (OR)',S.s2.c==='any','sm')+chip('s2c','all','All (AND)',S.s2.c==='all','sm');
-  $('#vcpt').innerHTML=MATF.map(([v,l])=>chip('vcpt',v,l,S.vcpt.t.includes(v))).join('');
-  $('#vcpc').innerHTML=chip('vcpc','any','Any (OR)',S.vcpt.c==='any','sm')+chip('vcpc','all','All (AND)',S.vcpt.c==='all','sm');
-  $('#ibf').innerHTML=MATF.map(([v,l])=>chip('ibf',v,l,S.ib.f.includes(v))).join('');
-  $('#ibb').innerHTML=MATF.map(([v,l])=>chip('ibb',v,l,S.ib.b.includes(v))).join('');
-  $('#ibfc').innerHTML=chip('ibfc','any','Any (OR)',S.ib.fc==='any','sm')+chip('ibfc','all','All (AND)',S.ib.fc==='all','sm');
-  $('#ibbc').innerHTML=chip('ibbc','any','Any (OR)',S.ib.bc==='any','sm')+chip('ibbc','all','All (AND)',S.ib.bc==='all','sm');
-  $('#vcpset').innerHTML=[['pole','Min prior run-up % (pole)'],['depth','Max base depth %'],['minb','Min base days'],['maxb','Max base days']].map(([k,l])=>`<div>${l}<input type="number" inputmode="decimal" data-vp="${k}" value="${S.vcp[k]}"></div>`).join('');
-  $('#vtf').innerHTML=CTF.map(([v,l])=>chip('vtf',v,l,S.vtf===v)).join('');
-  $('#vmult').innerHTML=[1.5,2,3,5].map(m=>chip('vmult',m,m+'×',S.vol.mult===m,'sm')).join('');
-  $('#vgreen').innerHTML=chip('vgreen',0,'Any',!S.vol.green,'sm')+chip('vgreen',1,'Green only (close > open)',!!S.vol.green,'sm');
-  $('#vn').value=S.vol.n;
-  $('#vreq').innerHTML=[8,7,6,5].map(n=>chip('vreq',n,n+' of 8',S.vcp.req===n,'sm')).join('');
-  for(const[k]of SCANS)$('#bx-'+k).style.display=S.scans.includes(k)?'':'none';
-  drawMAs();
+  const warn=S.scans.includes('pivot')&&!anyLv()?'Pivot Scan: pick at least one level timeframe.':S.scans.includes('ma')&&!anyMA()?'MA Scan: set a condition on at least one MA.':S.scans.includes('ib')&&!(S.ib.f.length||S.ib.b.length||S.ib.m.length)?'Inside Bar: pick at least one timeframe in step 1, 2 or 3.':S.scans.includes('s2')&&!S.s2.t.length?'Stage 2: pick at least one timeframe.':S.scans.includes('vcp')&&!S.vcpt.t.length?'Stage 2 VCP: pick at least one timeframe.':'';
+  const tip=S.scans.length>1?(S.scomb==='all'?'Showing only stocks that match ALL selected scans.':'Showing stocks that match ANY selected scan. Stocks matching several scans are marked ★ and listed first.'):'';
+  $('#builder').innerHTML=`
+<div class="ui-card ui-top"><div class="ui-body">
+<div class="ui-grid">${fld('Universe',dd('data-g="uni"',UNI,S.uni))}${fld('Results view',dd('data-g="view"',[['sector','Sector-wise'],['list','List']],S.view))}</div>
+${fld('When more than one scan is switched on',dd('data-g="scomb"',[['any','Any scan matches (OR)'],['all','All scans must match (AND)']],S.scomb))}
+${tip?`<div class="note">${tip}</div>`:''}
+</div></div>
+${warn?`<div class="ui-warn">⚠ ${warn}</div>`:''}
+`+SCANS.map(([k,l])=>{const on=S.scans.includes(k),o=openUI.has('c-'+k);
+  return `<div class="ui-card ${on?'on':''} ${o?'ui-open':''}"><div class="ui-head" data-tg="c-${k}"><div class="ui-ico">${SICON[k]}</div><div class="ui-tt"><b>${l}</b><small>${on?summ(k):'Off · tap the switch to use this scan'}</small></div><button class="ui-sw ${on?'on':''}" data-g="scan" data-v="${k}" aria-label="Switch ${l} on or off"></button><span class="ui-chev">▾</span></div>${o?`<div class="ui-body">${scanBody(k)}</div>`:''}</div>`}).join('');
   $('#worker').value=S.worker||'';$('#auto').value=S.auto||'0'}
+function applyG(g,v,b){
+  if(g==='lv'){const a=S.lv[b.dataset.l],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+  else if(g==='lcf')S.lc[b.dataset.l][b.dataset.f]=v;
+  else if(g==='scan'){const i=S.scans.indexOf(v);if(i<0){S.scans.push(v);openUI.add('c-'+v)}else S.scans.splice(i,1)}
+  else if(g==='ibf'||g==='ibb'||g==='ibm'){const a=S.ib[g==='ibf'?'f':g==='ibb'?'b':'m'],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+  else if(g==='s2t'||g==='vcpt'){const a=S[g==='s2t'?'s2':'vcpt'].t,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+  else if(g==='s2c')S.s2.c=v;
+  else if(g==='vcpc')S.vcpt.c=v;
+  else if(g==='ibmc')S.ib.mc=v;
+  else if(g==='ibfc')S.ib.fc=v;
+  else if(g==='ibbc')S.ib.bc=v;
+  else if(g==='vreq')S.vcp.req=+v;
+  else if(g==='vmult')S.vol.mult=+v;
+  else if(g==='vgreen')S.vol.green=+v;
+  else S[g]=v;
+  fixS();save();drawControls();g==='view'?render():queueScan()}
 let qt;const queueScan=()=>{clearTimeout(qt);qt=setTimeout(scan,250)};
 document.addEventListener('click',e=>{
   const mb=e.target.closest('[data-m]');
   if(mb){const id=mb.dataset.id,a=mb.dataset.m,m=S.mas.find(x=>x.id===id);
+    if(a==='add'){const nid='m'+Date.now().toString(36);S.mas.push({id:nid,type:'sma',n:20,tf:'1D',mode:'off'});openMA.add(nid);save();drawControls();return}
     if(a==='tog'){openMA.has(id)?openMA.delete(id):openMA.add(id);drawMAs()}
     else if(m&&a==='type'){m.type=mb.dataset.v;save();drawMAs();if(m.mode!=='off')queueScan()}
     else if(m&&a==='tf'){m.tf=mb.dataset.v;save();drawMAs();if(m.mode!=='off')queueScan()}
@@ -611,21 +664,9 @@ document.addEventListener('click',e=>{
     else if(a==='del'&&p){if(confirm('Delete "'+p.n+'"?')){PR.splice(i,1);savePR();drawPresets()}}
     return}
   const b=e.target.closest('[data-g]');
-  if(b){const g=b.dataset.g,v=b.dataset.v;
-    if(g==='lv'){const a=S.lv[b.dataset.l],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
-    else if(g==='lcf')S.lc[b.dataset.l][b.dataset.f]=v;
-    else if(g==='scan'){const i=S.scans.indexOf(v);i<0?S.scans.push(v):S.scans.splice(i,1)}
-    else if(g==='ibf'||g==='ibb'){const a=S.ib[g==='ibf'?'f':'b'],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
-    else if(g==='s2t'||g==='vcpt'){const a=S[g==='s2t'?'s2':'vcpt'].t,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
-    else if(g==='s2c')S.s2.c=v;
-    else if(g==='vcpc')S.vcpt.c=v;
-    else if(g==='ibfc')S.ib.fc=v;
-    else if(g==='ibbc')S.ib.bc=v;
-    else if(g==='vreq')S.vcp.req=+v;
-    else if(g==='vmult')S.vol.mult=+v;
-    else if(g==='vgreen')S.vol.green=+v;
-    else S[g]=v;
-    save();drawControls();g==='view'?render():queueScan();return}
+  if(b&&b.tagName!=='SELECT'){applyG(b.dataset.g,b.dataset.v,b);return}
+  const tg=e.target.closest('[data-tg]');
+  if(tg){const k=tg.dataset.tg;openUI.has(k)?openUI.delete(k):openUI.add(k);drawControls();return}
   const h=e.target.closest('[data-sec]');
   if(h){const k=h.dataset.sec;openSec.has(k)?openSec.delete(k):openSec.add(k);render();return}
   const t=e.target.closest('[data-tool]');
@@ -633,12 +674,15 @@ document.addEventListener('click',e=>{
   if(t&&t.dataset.tool==='all'){const secs=new Set([...document.querySelectorAll('[data-sec]')].map(x=>x.dataset.sec));const allOpen=[...secs].every(x=>openSec.has(x));secs.forEach(x=>allOpen?openSec.delete(x):openSec.add(x));render()}
 });
 document.addEventListener('change',e=>{const t=e.target;
+  if(t.tagName==='SELECT'&&t.dataset.g){applyG(t.dataset.g,t.value,t);return}
   if(t.dataset.vv){S.vol[t.dataset.vv]=+t.value;fixS();save();drawControls();queueScan();return}
   if(t.dataset.vp){S.vcp[t.dataset.vp]=+t.value;fixS();save();drawControls();queueScan();return}
   const id=t.dataset.id,a=t.dataset.m;if(!a||!id)return;const m=S.mas.find(x=>x.id===id);if(!m)return;
   if(a==='mode'){m.mode=t.value;save();drawMAs();queueScan()}
+  else if(a==='type'){m.type=t.value;save();drawMAs();if(m.mode!=='off')queueScan()}
+  else if(a==='tf'){m.tf=t.value;save();drawMAs();if(m.mode!=='off')queueScan()}
   else if(a==='n'){m.n=Math.round(cl(t.value,2,500,m.n));save();drawMAs();if(m.mode!=='off')queueScan()}});
-$('#maadd').onclick=()=>{const id='m'+Date.now().toString(36);S.mas.push({id,type:'sma',n:20,tf:'1D',mode:'off'});openMA.add(id);save();drawMAs()};
+$('#jump').onclick=()=>{const el=$('#status');el&&el.scrollIntoView({behavior:'smooth',block:'start'})};
 $('#psave').onclick=()=>{
   const n=(prompt('Name for this setting (e.g. Monthly L3 + SMA20)')||'').trim();if(!n)return;
   const old=PR.findIndex(p=>p.n===n);
@@ -684,7 +728,7 @@ function miniChart(ib){
   s+=`<circle class="dc" cx="${X(N-1)}" cy="${y(cmp)}" r="2.8"/>`;
   s+=`<text class="tm" x="${X(mi)}" y="10" text-anchor="middle">M</text>`;
   for(let j=mi+1;j<=mi+ib.babies;j++)s+=`<text class="tm" x="${X(j)}" y="10" text-anchor="middle">B</text>`;
-  const lab=[...(ib.trig?[{y:y(ib.trig),t:'BREAK '+fmt(ib.trig),c:'tb'}]:[]),{y:y(m.h),t:(ib.trig?'M.HIGH ':'BUY ')+fmt(m.h),c:ib.trig?'tl':'tb'},{y:y(cmp),t:'CMP '+fmt(cmp),c:'tc'},{y:y(m.l),t:'LOW '+fmt(m.l),c:'tl'}].sort((a,b)=>a.y-b.y);
+  const lab=[...(ib.trig?[{y:y(ib.trig),t:(ib.mb?'M.HIGH ':'BREAK ')+fmt(ib.trig),c:'tb'}]:[]),...(ib.mb?[]:[{y:y(m.h),t:(ib.trig?'M.HIGH ':'BUY ')+fmt(m.h),c:ib.trig?'tl':'tb'}]),{y:y(cmp),t:'CMP '+fmt(cmp),c:'tc'},{y:y(m.l),t:'LOW '+fmt(m.l),c:'tl'}].sort((a,b)=>a.y-b.y);
   for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+12)lab[k].y=lab[k-1].y+12;
   lab.forEach(o=>s+=`<text class="${o.c}" x="${W-R+10}" y="${o.y+3.5}">${o.t}</text>`);
   return s+'</svg>'}
@@ -720,10 +764,12 @@ function row(r){
   if(R.vol&&R.vol.ok){const q=R.vol.vol;bs+=`<span class="b">Volume ${q.ratio.toFixed(1)}× avg(${q.n})</span><span class="b m">Vol <i>${fvol(q.v)}</i> vs avg <i>${fvol(q.avg)}</i></span><span class="b ${q.green?'':'d'}">${q.green?'Green':'Red'} candle · ${(CTF.find(x=>x[0]===S.vtf)||[0,S.vtf])[1]}</span>`}
   if(R.vcp&&R.vcp.ok)for(const it of R.vcp.items){const v=it.v,u=it.tf==='1D'?'d':it.tf==='1W'?'w':'m';bs+=`<span class="b">Stage 2 VCP · ${TFN[it.tf]}</span><span class="b">Rules ${v.pass}/8</span><span class="b m">Pole +${v.pole.toFixed(0)}%</span><span class="b m">Base ${v.bd}${u} · depth ${v.depth.toFixed(1)}%</span><span class="b m">Flag #${v.flag}</span>`+v.R.filter(q=>!q[1]).map(q=>`<span class="b d">✘ ${q[0]}</span>`).join('')}
   if(R.ib&&R.ib.ok)for(const it of R.ib.items){const ib=it.ib,tn=TFN[it.tf];
-    bs+=it.role==='breakout'
+    bs+=it.role==='mbreak'
+      ?`<span class="b">Mother High Breakout · ${tn}</span><span class="b">Price above Mother High <i>${fmt(ib.m.h)}</i></span><span class="b d">Mother Low <i>${fmt(ib.m.l)}</i></span>`
+      :it.role==='breakout'
       ?`<span class="b">Inside Bar Breakout · ${tn}</span><span class="b">Price above baby high <i>${fmt(ib.trig)}</i></span><span class="b m">Mother High <i>${fmt(ib.m.h)}</i></span><span class="b d">Mother Low <i>${fmt(ib.m.l)}</i></span>`
       :`<span class="b">Inside Bar Formed · ${tn}${ib.babies>1?' · '+ib.babies+' babies':''}</span><span class="b">BUY above Mother High <i>${fmt(ib.m.h)}</i></span><span class="b d">Mother Low <i>${fmt(ib.m.l)}</i></span>`;
-    x+=`<div class="note"><b>${it.role==='breakout'?'Breakout':'Formed'} · ${tn}</b></div>`+miniChart(ib)+'<div class="note">M = Mother candle · B = Baby (inside) candle · dashed green = buy line / baby high · dashed red = Mother Low · blue = current price</div>'}
+    x+=`<div class="note"><b>${it.role==='mbreak'?'Mother High Breakout':it.role==='breakout'?'Baby Breakout':'Formed'} · ${tn}</b></div>`+miniChart(ib)+'<div class="note">M = Mother candle · B = Baby (inside) candle · dashed green = buy line / baby high · dashed red = Mother Low · blue = current price</div>'}
   bs+=R.ib&&R.ib.ok?`<span class="b m">CMP <i>${fmt(R.ib.items[0].ib.cmp)}</i></span>`:'';
   return `<div class="r"><div class="rl"><a href="https://in.tradingview.com/chart/?symbol=NSE:${encodeURIComponent(r.st.s)}" target="_blank" rel="noopener">${esc(r.st.s)}</a><small>${esc(r.st.n)}</small><div class="bs">${tags}${star}</div><div class="bs">${bs}</div></div><div class="pr"><b>${fmt(r.price)}</b><small class="${c}">${r.chg>=0?'+':''}${r.chg.toFixed(2)}%</small></div>${x?`<div class="rx">${x}</div>`:''}</div>`}
 const byRank=(a,b)=>b.n-a.n||b.chg-a.chg;
