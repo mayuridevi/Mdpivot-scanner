@@ -160,19 +160,25 @@ select,input[type=text],input[type=number]{background:#0e1529;color:var(--tx);bo
 
 <section class="panel" id="bx-s2">
   <div class="ttl">Stage 2</div>
-  <div class="note">Daily chart rules (Stage 2 uptrend): (1) Close above SMA 150 and SMA 200. (2) SMA 150 above SMA 200. (3) SMA 200 rising versus 1 month ago. (4) SMA 50 above SMA 150 and SMA 200. (5) Close above SMA 50. (6) Close at least 30% above the 52-week low. (7) Close within 25% of the 52-week high.</div>
+  <label>Timeframe (select one or more)</label><div class="chips" id="s2t"></div>
+  <div class="chips" id="s2c" style="margin-top:6px"></div>
+  <div class="note">Pick Daily, Weekly and/or Monthly. Any (OR) = at least one chosen timeframe passes; All (AND) = every chosen timeframe passes. Daily uses SMA 50 / 150 / 200 and a 252-bar year. Weekly uses the same periods in weeks (SMA 10 / 30 / 40, 52 weeks). Monthly uses SMA 3 / 7 / 10 and 12 months. Rules (Stage 2 uptrend): (1) Close above SMA 150 and SMA 200. (2) SMA 150 above SMA 200. (3) SMA 200 rising versus 1 month ago. (4) SMA 50 above SMA 150 and SMA 200. (5) Close above SMA 50. (6) Close at least 30% above the 52-week low. (7) Close within 25% of the 52-week high.</div>
 </section>
 
 <section class="panel" id="bx-ib">
   <div class="ttl">Inside Bar</div>
-  <label>Chart timeframe</label><div class="chips" id="ibtf"></div>
-  <label>Show stock when</label><div class="chips" id="ibmode"></div>
-  <div class="note">Mother candle = the bigger candle. Baby candle(s) = the latest candle(s) completely inside the mother's high and low. Buy above the Mother High. Breakout option: the previous candle was the inside candle and the latest candle's price is now above its high. Tip: select Stage 2 / Stage 2 VCP + Inside Bar with "All selected (AND)" to get only breakouts of Stage 2 stocks. The mini chart shows the mother, the baby, the buy line and the current price.</div>
+  <label>1. Inside bar formed on (leave all off to skip this check)</label><div class="chips" id="ibf"></div>
+  <div class="chips" id="ibfc" style="margin-top:6px"></div>
+  <label>2. Baby-candle breakout of an inside bar on (leave all off to skip this check)</label><div class="chips" id="ibb"></div>
+  <div class="chips" id="ibbc" style="margin-top:6px"></div>
+  <div class="note">Mother candle = the bigger candle. Baby candle(s) = the latest candle(s) completely inside the mother's high and low.<br><b>1. Formed:</b> the timeframe's latest candle is an inside bar right now.<br><b>2. Breakout:</b> on that timeframe a mother + baby inside bar had formed on the previous candle(s) and the current price is now above the baby's high.<br>If you pick both, the breakout inside bar (for example Daily or Weekly) must lie completely inside the range of the formed bigger-timeframe inside bar (for example Monthly). Any (OR) = at least one of the chosen timeframes; All (AND) = every chosen timeframe. Tip: add Stage 2 / Stage 2 VCP with "All selected (AND)" to see only those stocks.</div>
 </section>
 
 <section class="panel" id="bx-vcp">
   <div class="ttl">Stage 2 VCP (perfect flag)</div>
-  <div class="note">Daily chart. Rules: (1) Stage 2 uptrend. (2) Strong and smooth prior uptrend. (3) Good volume activity. (4) Orderly pullback, no loose or wide moves. (5) Base not deeper than the max depth. (6) Constructive base: length in range, close above SMA 50 and in the upper half of the base. (7) Young trend: 1st or 2nd flag. (8) Volume contracting from left to right.</div>
+  <label>Timeframe (select one or more)</label><div class="chips" id="vcpt"></div>
+  <div class="chips" id="vcpc" style="margin-top:6px"></div>
+  <div class="note">Pick Daily, Weekly and/or Monthly (Any = OR, All = AND). Weekly and Monthly use the same rules with all bar counts scaled to the timeframe (for example a 5-day base becomes 1 week); on Monthly there are very few bars, so treat it as a rough guide. Rules: (1) Stage 2 uptrend. (2) Strong and smooth prior uptrend. (3) Good volume activity. (4) Orderly pullback, no loose or wide moves. (5) Base not deeper than the max depth. (6) Constructive base: length in range, close above SMA 50 and in the upper half of the base. (7) Young trend: 1st or 2nd flag. (8) Volume contracting from left to right.</div>
   <div class="mag" id="vcpset" style="margin-top:8px"></div>
   <label>Rules required to pass</label><div class="chips" id="vreq"></div>
 </section>
@@ -231,7 +237,7 @@ const FALLBACK=[['RELIANCE','Reliance Industries','Oil & Gas'],['TCS','TCS','IT'
 // ---------- state ----------
 const DEF={uni:'nifty500',ctf:'1D',side:'above',lmode:'next',comb:'any',view:'sector',
  lv:{L3:[],R3:[],S1:[],R1:[]},ma:{d20:'off',d50:'off',d200:'off',w20:'off',w200:'off'},mas:null,
- mtf:undefined,scans:['pivot'],scomb:'any',ibtf:'1D',vtf:'1D',vol:{n:20,mult:2,green:0},ibmode:'form',pmode:'cross',mmode:'cross',psrc:'c',msrc:'c',vcp:{pole:30,depth:20,minb:5,maxb:40,req:8},worker:'',auto:'0'};
+ mtf:undefined,scans:['pivot'],scomb:'any',s2:undefined,vcpt:undefined,ib:undefined,ibtf:'1D',vtf:'1D',vol:{n:20,mult:2,green:0},ibmode:'form',pmode:'cross',mmode:'cross',psrc:'c',msrc:'c',vcp:{pole:30,depth:20,minb:5,maxb:40,req:8},worker:'',auto:'0'};
 let S=JSON.parse(JSON.stringify(DEF));
 try{S=JSON.parse(JSON.stringify(Object.assign({},DEF,JSON.parse(localStorage.cps_state||'{}'))))}catch(e){}
 function fixS(){
@@ -253,6 +259,11 @@ function fixS(){
   S.scomb=S.scomb==='all'?'all':'any';
   S.ibtf=['1D','1W','1M'].includes(S.ibtf)?S.ibtf:'1D';
   S.ibmode=S.ibmode==='brk'?'brk':'form';
+  {const tf2=a=>(Array.isArray(a)?a:[]).filter(t=>['1D','1W','1M'].includes(t));
+   for(const k of ['s2','vcpt']){const o=S[k]&&typeof S[k]==='object'?S[k]:{t:['1D'],c:'any'};S[k]={t:tf2(o.t),c:o.c==='all'?'all':'any'}}}
+  {const tfs=a=>(Array.isArray(a)?a:[]).filter(t=>['1D','1W','1M'].includes(t));
+   const o=S.ib&&typeof S.ib==='object'?S.ib:(S.ibmode==='brk'?{f:[],b:[S.ibtf]}:{f:[S.ibtf],b:[]});
+   S.ib={f:tfs(o.f),fc:o.fc==='all'?'all':'any',b:tfs(o.b),bc:o.bc==='all'?'all':'any'}}
   S.vtf=CTFV.includes(S.vtf)?S.vtf:'1D';
   {const o=Object.assign({},DEF.vol,S.vol||{});o.n=Math.round(cl(o.n,3,200,20));o.mult=cl(o.mult,1,50,2);o.green=o.green?1:0;S.vol=o}
   S.psrc=SRCK.includes(S.psrc)?S.psrc:'c';S.msrc=SRCK.includes(S.msrc)?S.msrc:'c';S.pmode=S.pmode==='touch'?'touch':'cross';S.mmode=S.mmode==='touch'?'touch':'cross';
@@ -266,7 +277,7 @@ const save=()=>{try{localStorage.cps_state=JSON.stringify(S)}catch(e){}};
 // ---------- saved settings (presets) ----------
 let PR=[];try{PR=JSON.parse(localStorage.cps_presets||'[]');if(!Array.isArray(PR))PR=[]}catch(e){PR=[]}
 const savePR=()=>{try{localStorage.cps_presets=JSON.stringify(PR)}catch(e){}};
-const PKEYS=['uni','ctf','mtf','lmode','side','comb','view','lv','lc','mas','scans','scomb','ibtf','vtf','vol','ibmode','pmode','mmode','psrc','msrc','vcp'];
+const PKEYS=['uni','ctf','mtf','lmode','side','comb','view','lv','lc','mas','scans','scomb','s2','vcpt','ib','ibtf','vtf','vol','ibmode','pmode','mmode','psrc','msrc','vcp'];
 const snap=()=>JSON.parse(JSON.stringify(Object.fromEntries(PKEYS.map(k=>[k,S[k]]))));
 function applyP(p){const x=JSON.parse(JSON.stringify(p.s||{}));
   for(const k of PKEYS)if(x[k]!==undefined)S[k]=x[k];
@@ -274,6 +285,9 @@ function applyP(p){const x=JSON.parse(JSON.stringify(p.s||{}));
   if(x.scans===undefined)S.scans=['pivot'];
   if(x.mtf===undefined)S.mtf=undefined;
   if(x.lc===undefined)S.lc=undefined;
+  if(x.ib===undefined)S.ib=undefined;
+  if(x.s2===undefined)S.s2=undefined;
+  if(x.vcpt===undefined)S.vcpt=undefined;
   fixS();save()}
 (()=>{const d=PR.find(p=>p.d);if(d)applyP(d)})();
 let STK={};            // sym -> {n,sec,f:[flags]}
@@ -323,16 +337,16 @@ const maName=m=>m.type.toUpperCase()+' '+m.n+' '+TFN[m.tf];
 const anyMA=()=>S.mas.some(m=>m.mode!=='off');
 const lvPairs=()=>Object.entries(S.lv).flatMap(([k,a])=>a.map(tf=>[k,tf]));
 const anyLv=()=>lvPairs().length>0;
-const activeScans=()=>S.scans.filter(k=>k==='pivot'?anyLv():k==='ma'?anyMA():true);
+const activeScans=()=>S.scans.filter(k=>k==='pivot'?anyLv():k==='ma'?anyMA():k==='ib'?(S.ib.f.length>0||S.ib.b.length>0):k==='s2'?S.s2.t.length>0:k==='vcp'?S.vcpt.t.length>0:true);
 
 // Stage 2 (daily bars)
-function stage2(d){
-  const n=d.length;if(n<222)return null;
-  const c=d.map(x=>x.c),s50=smaArr(c,50),s150=smaArr(c,150),s200=smaArr(c,200),i=n-1,p=c[i];
-  const w=d.slice(-252),lo52=Math.min(...w.map(x=>x.l)),hi52=Math.max(...w.map(x=>x.h));
-  const rules=[p>s150[i]&&p>s200[i],s150[i]>s200[i],s200[i]>s200[i-22],s50[i]>s150[i]&&s50[i]>s200[i],p>s50[i],p>=lo52*1.3,p>=hi52*.75];
-  return{ok:rules.every(Boolean),p,s50:s50[i],s150:s150[i],s200:s200[i],hi52,lo52,fromHi:(p/hi52-1)*100,aboveLo:(p/lo52-1)*100}}
-
+const TFC={'1D':{sc:1,m1:50,m2:150,m3:200,sl:22,yr:252,min:222,vmin:260},'1W':{sc:5,m1:10,m2:30,m3:40,sl:4,yr:52,min:48,vmin:110},'1M':{sc:21,m1:3,m2:7,m3:10,sl:1,yr:12,min:14,vmin:40}};
+function stage2(d,tf){
+  const T=TFC[tf||'1D'],n=d.length;if(n<T.min)return null;
+  const c=d.map(x=>x.c),s50=smaArr(c,T.m1),s150=smaArr(c,T.m2),s200=smaArr(c,T.m3),i=n-1,p=c[i];
+  const w=d.slice(-T.yr),lo52=Math.min(...w.map(x=>x.l)),hi52=Math.max(...w.map(x=>x.h));
+  const rules=[p>s150[i]&&p>s200[i],s150[i]>s200[i],s200[i]>s200[i-T.sl],s50[i]>s150[i]&&s50[i]>s200[i],p>s50[i],p>=lo52*1.3,p>=hi52*.75];
+  return{ok:rules.every(Boolean),p,s50:s50[i],s150:s150[i],s200:s200[i],hi52,lo52,fromHi:(p/hi52-1)*100,aboveLo:(p/lo52-1)*100,per:[T.m1,T.m2,T.m3]}}
 // Inside bar: latest candle(s) completely inside the mother candle's high-low
 function insideBrk(b){ // previous candle was an inside (baby) candle and the latest candle now trades above its high
   const n=b.length;if(n<4)return null;
@@ -348,6 +362,18 @@ function insideBar(b){
   const s=Math.max(0,k-7);
   return{m:b[k],babies:n-1-k,cmp:b[n-1].c,ctx:b.slice(s),mi:k-s}}
 
+async function evalIB(sym){
+  const F=S.ib.f,B=S.ib.b,rk={'1D':1,'1W':2,'1M':3},ser={};
+  for(const tf of new Set([...F,...B]))ser[tf]=await series(sym,tf);
+  const fres=F.map(tf=>({tf,ib:insideBar(ser[tf])}));
+  if(F.length&&!(S.ib.fc==='all'?fres.every(x=>x.ib):fres.some(x=>x.ib)))return{ok:false};
+  const okF=fres.filter(x=>x.ib),outer=okF.length?okF.reduce((a,b)=>rk[b.tf]>rk[a.tf]?b:a):null;
+  const bres=B.map(tf=>{let ib=insideBrk(ser[tf]);
+    if(ib&&outer&&rk[tf]<rk[outer.tf]){const bf=ser[outer.tf][ser[outer.tf].length-1];if(!(ib.m.h<=bf.h&&ib.m.l>=bf.l))ib=null}
+    return{tf,ib}});
+  if(B.length&&!(S.ib.bc==='all'?bres.every(x=>x.ib):bres.some(x=>x.ib)))return{ok:false};
+  const items=[...okF.map(x=>({role:'formed',tf:x.tf,ib:x.ib})),...bres.filter(x=>x.ib).map(x=>({role:'breakout',tf:x.tf,ib:x.ib}))];
+  return items.length?{ok:true,items}:{ok:false}}
 async function evalVol(sym){
   const b=await series(sym,S.vtf),N=S.vol.n,n=b.length;
   if(n<N+2)return{ok:false};
@@ -360,40 +386,43 @@ async function evalVol(sym){
 const fvol=x=>x>=1e7?(x/1e7).toFixed(2)+' Cr':x>=1e5?(x/1e5).toFixed(2)+' L':x>=1e3?(x/1e3).toFixed(1)+' K':String(Math.round(x));
 
 // Stage 2 VCP / perfect flag (daily bars)
-function vcpCheck(d,P){
-  const n=d.length;if(n<260)return null;
-  const c=d.map(x=>x.c),h=d.map(x=>x.h),l=d.map(x=>x.l),v=d.map(x=>x.v||0),s50=smaArr(c,50),s200=smaArr(c,200),i=n-1;
+function vcpCheck(d,P,tf){
+  const T=TFC[tf||'1D'],sc=T.sc,n=d.length;if(n<T.vmin)return null;
+  const rs=Math.sqrt(sc),fw=sc===1?60:Math.max(3,Math.round(60/sc)),pw=sc===1?80:Math.max(4,Math.round(80/sc)),vp=sc===1?50:Math.max(3,Math.round(50/sc));
+  const minb=sc===1?P.minb:Math.max(1,Math.ceil(P.minb/sc)),maxb=sc===1?P.maxb:Math.max(minb,Math.ceil(P.maxb/sc));
+  const l5=Math.max(1,Math.round(5/sc)),minPre=sc===1?10:Math.max(2,Math.round(10/sc)),minBd=sc===1?4:2,minHalf=sc===1?2:1;
+  const c=d.map(x=>x.c),h=d.map(x=>x.h),l=d.map(x=>x.l),v=d.map(x=>x.v||0),s50=smaArr(c,T.m1),s200=smaArr(c,T.m3),i=n-1;
   const avg=(a,i0,i1)=>{if(i1<=i0)return 0;let s=0;for(let k=i0;k<i1;k++)s+=a[k];return s/(i1-i0)};
   const rg=k=>(h[k]-l[k])/c[k]*100,avgR=(i0,i1)=>{let s=0;for(let k=i0;k<i1;k++)s+=rg(k);return i1>i0?s/(i1-i0):0};
-  // flag top = highest high of the last 60 bars; base = bars after it
-  let hi=n-60,hv=-Infinity;for(let k=n-60;k<n;k++)if(h[k]>=hv){hv=h[k];hi=k}
+  // flag top = highest high of the last fw bars; base = bars after it
+  let hi=n-fw,hv=-Infinity;for(let k=n-fw;k<n;k++)if(h[k]>=hv){hv=h[k];hi=k}
   const bd=n-1-hi;
   let bl=Infinity;for(let k=hi+1;k<n;k++)if(l[k]<bl)bl=l[k];if(bl===Infinity)bl=l[hi];
   const depth=(hv-bl)/hv*100;
-  // prior uptrend (pole): from the lowest low in the 80 bars before the top
-  const ps=Math.max(0,hi-80);let pl=Infinity,pi=ps;for(let k=ps;k<=hi;k++)if(l[k]<pl){pl=l[k];pi=k}
+  // prior uptrend (pole): from the lowest low in the pw bars before the top
+  const ps=Math.max(0,hi-pw);let pl=Infinity,pi=ps;for(let k=ps;k<=hi;k++)if(l[k]<pl){pl=l[k];pi=k}
   const pole=(hv-pl)/pl*100;
   let path=0;for(let k=pi+1;k<=hi;k++)path+=Math.abs(c[k]-c[k-1]);
   const er=path>0?Math.abs(c[hi]-c[pi])/path:0;
   let worst=0;for(let k=pi+1;k<=hi;k++)worst=Math.min(worst,c[k]/c[k-1]-1);
   // volume
-  const poleVol=avg(v,pi,hi+1),ps0=Math.max(0,pi-50),preVol=pi-ps0>=10?avg(v,ps0,pi):avg(v,Math.max(0,n-120),n);
-  let val50=0;for(let k=n-50;k<n;k++)val50+=c[k]*v[k];val50/=50;
+  const poleVol=avg(v,pi,hi+1),ps0=Math.max(0,pi-vp),preVol=pi-ps0>=minPre?avg(v,ps0,pi):avg(v,Math.max(0,n-vp*2-20),n);
+  let val50=0;for(let k=n-vp;k<n;k++)val50+=c[k]*v[k];val50/=vp;
   // range contraction
   const poleRg=avgR(pi,hi+1),baseRg=avgR(bd>0?hi+1:hi,n);let maxRg=0;for(let k=hi+1;k<n;k++)maxRg=Math.max(maxRg,rg(k));
-  // young trend: completed pullbacks (>=8%) since the stock last closed below SMA 200
-  let st=199;for(let k=n-1;k>=199;k--){if(c[k]<s200[k]){st=k+1;break}}
-  let flags=0;if(st<hi){let runHi=c[st],dd=false;for(let k=st;k<hi;k++){if(c[k]>runHi){if(dd){flags++;dd=false}runHi=c[k]}else if((runHi-c[k])/runHi>=.08)dd=true}}
+  // young trend: completed pullbacks since the stock last closed below the long SMA
+  const st0=T.m3-1;let st=st0;for(let k=n-1;k>=st0;k--){if(c[k]<s200[k]){st=k+1;break}}
+  const pb=.08*rs;let flags=0;if(st<hi){let runHi=c[st],dd=false;for(let k=st;k<hi;k++){if(c[k]>runHi){if(dd){flags++;dd=false}runHi=c[k]}else if((runHi-c[k])/runHi>=pb)dd=true}}
   // volume contraction left to right
   const half=Math.floor(bd/2);
-  const vc=bd>=4&&half>=2&&avg(v,n-half,n)<avg(v,hi+1,hi+1+half)&&avg(v,n-5,n)<avg(v,n-50,n);
-  const s2=stage2(d);
+  const vc=bd>=minBd&&half>=minHalf&&avg(v,n-half,n)<avg(v,hi+1,hi+1+half)&&avg(v,n-l5,n)<avg(v,n-vp,n);
+  const s2=stage2(d,tf);
   const R=[['Stage 2 uptrend',!!(s2&&s2.ok)],
-    ['Strong & smooth uptrend',pole>=P.pole&&er>=.25&&worst>=-.07],
-    ['Good volume activity',poleVol>=1.1*preVol&&val50>=3e7],
-    ['Orderly pullback',bd>0&&baseRg<=poleRg&&baseRg<=4.5&&maxRg<=8],
+    ['Strong & smooth uptrend',pole>=P.pole&&er>=.25&&worst>=-.07*rs],
+    ['Good volume activity',poleVol>=1.1*preVol&&val50>=3e7*sc],
+    ['Orderly pullback',bd>0&&baseRg<=poleRg&&baseRg<=4.5*rs&&maxRg<=8*rs],
     ['Base depth within limit',depth<=P.depth],
-    ['Constructive base',bd>=P.minb&&bd<=P.maxb&&c[i]>s50[i]&&c[i]>=(hv+bl)/2],
+    ['Constructive base',bd>=minb&&bd<=maxb&&c[i]>s50[i]&&c[i]>=(hv+bl)/2],
     ['Young trend (1st/2nd flag)',flags<=1],
     ['Volume contraction',vc]];
   const pass=R.filter(x=>x[1]).length;
@@ -459,10 +488,12 @@ async function evalStock(st){
   await Promise.all(act.map(async k=>{
     if(k==='pivot')o.res.pivot=await evalPivot(sym);
     else if(k==='ma')o.res.ma=await evalMA(sym);
-    else if(k==='s2'){const s=stage2(dly);o.res.s2=s?{ok:s.ok,s2:s}:{ok:false}}
-    else if(k==='ib'){const ibs=await series(sym,S.ibtf),ib=S.ibmode==='brk'?insideBrk(ibs):insideBar(ibs);o.res.ib=ib?{ok:true,ib}:{ok:false}}
+    else if(k==='s2'){const items=[],rs=[];for(const tf of S.s2.t){const b=tf==='1D'?dly:await series(sym,tf),x=stage2(b,tf),ok=!!(x&&x.ok);rs.push(ok);if(ok)items.push({tf,s2:x})}
+      o.res.s2={ok:rs.length>0&&(S.s2.c==='all'?rs.every(Boolean):rs.some(Boolean)),items}}
+    else if(k==='ib')o.res.ib=await evalIB(sym);
     else if(k==='vol')o.res.vol=await evalVol(sym);
-    else if(k==='vcp'){const v=vcpCheck(dly,S.vcp);o.res.vcp=v?{ok:v.ok,v}:{ok:false}}}));
+    else if(k==='vcp'){const items=[],rs=[];for(const tf of S.vcpt.t){const b=tf==='1D'?dly:await series(sym,tf),x=vcpCheck(b,S.vcp,tf),ok=!!(x&&x.ok);rs.push(ok);if(ok)items.push({tf,v:x})}
+      o.res.vcp={ok:rs.length>0&&(S.vcpt.c==='all'?rs.every(Boolean):rs.some(Boolean)),items}}}));
   o.n=act.filter(k=>o.res[k]&&o.res[k].ok).length;
   o.ok=S.scomb==='all'?o.n===act.length:o.n>0;
   return o}
@@ -531,7 +562,7 @@ function drawPresets(){
 function drawControls(){drawPresets();
   $('#scans').innerHTML=SCANS.map(([k,l])=>chip('scan',k,l,S.scans.includes(k))).join('');
   $('#scomb').innerHTML=chip('scomb','any','Any selected (OR)',S.scomb==='any','sm')+chip('scomb','all','All selected (AND)',S.scomb==='all','sm');
-  $('#scnote').textContent=S.scans.includes('pivot')&&!anyLv()?'Pivot Scan: pick at least one level timeframe.':S.scans.includes('ma')&&!anyMA()?'MA Scan: set a condition on at least one MA.':S.scans.length>1?(S.scomb==='all'?'Showing only stocks that match ALL selected scans.':'Showing stocks that match ANY selected scan. Stocks matching several are marked ★ and listed first.'):'';
+  $('#scnote').textContent=S.scans.includes('pivot')&&!anyLv()?'Pivot Scan: pick at least one level timeframe.':S.scans.includes('ma')&&!anyMA()?'MA Scan: set a condition on at least one MA.':S.scans.includes('ib')&&!(S.ib.f.length||S.ib.b.length)?'Inside Bar: pick at least one timeframe in step 1 or step 2.':S.scans.includes('s2')&&!S.s2.t.length?'Stage 2: pick at least one timeframe.':S.scans.includes('vcp')&&!S.vcpt.t.length?'Stage 2 VCP: pick at least one timeframe.':S.scans.length>1?(S.scomb==='all'?'Showing only stocks that match ALL selected scans.':'Showing stocks that match ANY selected scan. Stocks matching several are marked ★ and listed first.'):'';
   $('#uni').innerHTML=UNI.map(([v,l])=>chip('uni',v,l,S.uni===v)).join('');
   $('#view').innerHTML=chip('view','sector','Sector-wise',S.view==='sector','sm')+chip('view','list','List',S.view==='list','sm');
   $('#ctf').innerHTML=CTF.map(([v,l])=>chip('ctf',v,l,S.ctf===v)).join('');
@@ -546,8 +577,14 @@ function drawControls(){drawPresets();
     <div class="mag"><div>Level from<div class="chips">${lcc(k,'from','next','Next period',c.from==='next')+lcc(k,'from','cur','Current period',c.from==='cur')}</div></div>
     <div>Multiple timeframes<div class="chips">${lcc(k,'multi','any','Any (OR)',c.multi==='any')+lcc(k,'multi','all','All (AND)',c.multi==='all')}</div></div></div></div>`}).join('');
   $('#comb').innerHTML=chip('comb','any','Any (OR)',S.comb==='any','sm')+chip('comb','all','All (AND)',S.comb==='all','sm');
-  $('#ibmode').innerHTML=chip('ibmode','form','Inside bar formed',S.ibmode==='form','sm')+chip('ibmode','brk','Last candle high broken (breakout)',S.ibmode==='brk','sm');
-  $('#ibtf').innerHTML=MATF.map(([v,l])=>chip('ibtf',v,l,S.ibtf===v)).join('');
+  $('#s2t').innerHTML=MATF.map(([v,l])=>chip('s2t',v,l,S.s2.t.includes(v))).join('');
+  $('#s2c').innerHTML=chip('s2c','any','Any (OR)',S.s2.c==='any','sm')+chip('s2c','all','All (AND)',S.s2.c==='all','sm');
+  $('#vcpt').innerHTML=MATF.map(([v,l])=>chip('vcpt',v,l,S.vcpt.t.includes(v))).join('');
+  $('#vcpc').innerHTML=chip('vcpc','any','Any (OR)',S.vcpt.c==='any','sm')+chip('vcpc','all','All (AND)',S.vcpt.c==='all','sm');
+  $('#ibf').innerHTML=MATF.map(([v,l])=>chip('ibf',v,l,S.ib.f.includes(v))).join('');
+  $('#ibb').innerHTML=MATF.map(([v,l])=>chip('ibb',v,l,S.ib.b.includes(v))).join('');
+  $('#ibfc').innerHTML=chip('ibfc','any','Any (OR)',S.ib.fc==='any','sm')+chip('ibfc','all','All (AND)',S.ib.fc==='all','sm');
+  $('#ibbc').innerHTML=chip('ibbc','any','Any (OR)',S.ib.bc==='any','sm')+chip('ibbc','all','All (AND)',S.ib.bc==='all','sm');
   $('#vcpset').innerHTML=[['pole','Min prior run-up % (pole)'],['depth','Max base depth %'],['minb','Min base days'],['maxb','Max base days']].map(([k,l])=>`<div>${l}<input type="number" inputmode="decimal" data-vp="${k}" value="${S.vcp[k]}"></div>`).join('');
   $('#vtf').innerHTML=CTF.map(([v,l])=>chip('vtf',v,l,S.vtf===v)).join('');
   $('#vmult').innerHTML=[1.5,2,3,5].map(m=>chip('vmult',m,m+'×',S.vol.mult===m,'sm')).join('');
@@ -578,6 +615,12 @@ document.addEventListener('click',e=>{
     if(g==='lv'){const a=S.lv[b.dataset.l],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
     else if(g==='lcf')S.lc[b.dataset.l][b.dataset.f]=v;
     else if(g==='scan'){const i=S.scans.indexOf(v);i<0?S.scans.push(v):S.scans.splice(i,1)}
+    else if(g==='ibf'||g==='ibb'){const a=S.ib[g==='ibf'?'f':'b'],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+    else if(g==='s2t'||g==='vcpt'){const a=S[g==='s2t'?'s2':'vcpt'].t,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+    else if(g==='s2c')S.s2.c=v;
+    else if(g==='vcpc')S.vcpt.c=v;
+    else if(g==='ibfc')S.ib.fc=v;
+    else if(g==='ibbc')S.ib.bc=v;
     else if(g==='vreq')S.vcp.req=+v;
     else if(g==='vmult')S.vol.mult=+v;
     else if(g==='vgreen')S.vol.green=+v;
@@ -673,12 +716,15 @@ function row(r){
   let bs='',x='';
   if(R.pivot&&R.pivot.ok){bs+=pivotBadges(R.pivot);if(R.pivot.map)x+=pivotMap(R.pivot.map)}
   if(R.ma&&R.ma.ok)bs+=pivotBadges(R.ma);
-  if(R.s2&&R.s2.ok){const s=R.s2.s2;bs+=`<span class="b m">52W High ${pct(s.fromHi)}</span><span class="b m">52W Low ${pct(s.aboveLo)}</span><span class="b m">SMA 50/150/200 <i>${fmt(s.s50)} / ${fmt(s.s150)} / ${fmt(s.s200)}</i></span>`}
+  if(R.s2&&R.s2.ok)for(const it of R.s2.items){const s=it.s2;bs+=`<span class="b">Stage 2 · ${TFN[it.tf]}</span><span class="b m">52W High ${pct(s.fromHi)}</span><span class="b m">52W Low ${pct(s.aboveLo)}</span><span class="b m">SMA ${s.per.join('/')} <i>${fmt(s.s50)} / ${fmt(s.s150)} / ${fmt(s.s200)}</i></span>`}
   if(R.vol&&R.vol.ok){const q=R.vol.vol;bs+=`<span class="b">Volume ${q.ratio.toFixed(1)}× avg(${q.n})</span><span class="b m">Vol <i>${fvol(q.v)}</i> vs avg <i>${fvol(q.avg)}</i></span><span class="b ${q.green?'':'d'}">${q.green?'Green':'Red'} candle · ${(CTF.find(x=>x[0]===S.vtf)||[0,S.vtf])[1]}</span>`}
-  if(R.vcp&&R.vcp.ok){const v=R.vcp.v;bs+=`<span class="b">Rules ${v.pass}/8</span><span class="b m">Pole +${v.pole.toFixed(0)}%</span><span class="b m">Base ${v.bd}d · depth ${v.depth.toFixed(1)}%</span><span class="b m">Flag #${v.flag}</span>`+v.R.filter(q=>!q[1]).map(q=>`<span class="b d">✘ ${q[0]}</span>`).join('')}
-  if(R.ib&&R.ib.ok){const ib=R.ib.ib;
-    bs+=`<span class="b">Inside Bar · ${TFN[S.ibtf]}${ib.babies>1?' · '+ib.babies+' babies':''}</span>${ib.trig?`<span class="b">BREAKOUT above last inside candle high <i>${fmt(ib.trig)}</i></span><span class="b m">Mother High <i>${fmt(ib.m.h)}</i></span>`:`<span class="b">BUY above Mother High <i>${fmt(ib.m.h)}</i></span>`}<span class="b d">Mother Low <i>${fmt(ib.m.l)}</i></span><span class="b m">CMP <i>${fmt(ib.cmp)}</i>${ib.trig?'':' (between Mother Low and High)'}</span>`;
-    x+=miniChart(ib)+'<div class="note">M = Mother candle · B = Baby (inside) candle · dashed green = buy line (Mother High) · dashed red = Mother Low · blue = current price</div>'}
+  if(R.vcp&&R.vcp.ok)for(const it of R.vcp.items){const v=it.v,u=it.tf==='1D'?'d':it.tf==='1W'?'w':'m';bs+=`<span class="b">Stage 2 VCP · ${TFN[it.tf]}</span><span class="b">Rules ${v.pass}/8</span><span class="b m">Pole +${v.pole.toFixed(0)}%</span><span class="b m">Base ${v.bd}${u} · depth ${v.depth.toFixed(1)}%</span><span class="b m">Flag #${v.flag}</span>`+v.R.filter(q=>!q[1]).map(q=>`<span class="b d">✘ ${q[0]}</span>`).join('')}
+  if(R.ib&&R.ib.ok)for(const it of R.ib.items){const ib=it.ib,tn=TFN[it.tf];
+    bs+=it.role==='breakout'
+      ?`<span class="b">Inside Bar Breakout · ${tn}</span><span class="b">Price above baby high <i>${fmt(ib.trig)}</i></span><span class="b m">Mother High <i>${fmt(ib.m.h)}</i></span><span class="b d">Mother Low <i>${fmt(ib.m.l)}</i></span>`
+      :`<span class="b">Inside Bar Formed · ${tn}${ib.babies>1?' · '+ib.babies+' babies':''}</span><span class="b">BUY above Mother High <i>${fmt(ib.m.h)}</i></span><span class="b d">Mother Low <i>${fmt(ib.m.l)}</i></span>`;
+    x+=`<div class="note"><b>${it.role==='breakout'?'Breakout':'Formed'} · ${tn}</b></div>`+miniChart(ib)+'<div class="note">M = Mother candle · B = Baby (inside) candle · dashed green = buy line / baby high · dashed red = Mother Low · blue = current price</div>'}
+  bs+=R.ib&&R.ib.ok?`<span class="b m">CMP <i>${fmt(R.ib.items[0].ib.cmp)}</i></span>`:'';
   return `<div class="r"><div class="rl"><a href="https://in.tradingview.com/chart/?symbol=NSE:${encodeURIComponent(r.st.s)}" target="_blank" rel="noopener">${esc(r.st.s)}</a><small>${esc(r.st.n)}</small><div class="bs">${tags}${star}</div><div class="bs">${bs}</div></div><div class="pr"><b>${fmt(r.price)}</b><small class="${c}">${r.chg>=0?'+':''}${r.chg.toFixed(2)}%</small></div>${x?`<div class="rx">${x}</div>`:''}</div>`}
 const byRank=(a,b)=>b.n-a.n||b.chg-a.chg;
 function render(){
