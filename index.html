@@ -202,6 +202,8 @@ const SRCK=['c','h','l','o'],SRCN={c:'Close',h:'High',l:'Low',o:'Open'};
 const ALLTF=['1D','1W','1M','1Q','6M','1Y'];
 const LVCOL={L3:'#5cc8ff',R3:'#ff7eb8',S1:'#86efac',R1:'#fb923c'};
 const TFDASH={'1D':'','1W':'7 3','1M':'11 3 2 3','1Q':'2 3','6M':'14 4','1Y':'1 2.5'};
+const CLO=[['cur','Current close (latest candle)'],['pD','Previous Day close'],['pW','Previous Week close'],['pM','Previous Month close'],['pQ','Previous Quarter close'],['pH','Previous Half-year close'],['pY','Previous Year close']];
+const CLTF={pD:'1D',pW:'1W',pM:'1M',pQ:'1Q',pH:'6M',pY:'1Y'},CLN=Object.fromEntries(CLO);
 const LTFS={'1D':'D','1W':'W','1M':'M','1Q':'Q','6M':'H','1Y':'Y'};
 const MAT={xa:'▲ Crossed Above',xb:'▼ Crossed Below',gte:'≥',lte:'≤'};
 const MAMODES=['off','xa','xb','gte','lte'];
@@ -241,12 +243,12 @@ function fixS(){
   if(!Array.isArray(S.pr)){ // migrate: old per-level timeframes become individual rules
     S.pr=[];let n=0,multiAll=false;
     for(const k of Object.keys(DEF.lv)){if(S.lv[k].length>1&&S.lc[k].multi==='all')multiAll=true;
-      for(const tf of S.lv[k])S.pr.push({id:'r'+(n++),k,tf,cond:S.lc[k].cond,from:S.lc[k].from})}
+      for(const tf of S.lv[k])S.pr.push({id:'r'+(n++),k,tf,cond:S.lc[k].cond,from:S.lc[k].from,cl:'cur'})}
     if(S.comb!=='all'&&multiAll&&Object.values(S.lv).filter(a=>a.length).length===1)S.comb='all'}
   {const seenR=new Set();
    S.pr=S.pr.filter(r=>r&&typeof r==='object'&&DEF.lv[r.k]&&LTF.some(x=>x[0]===r.tf)).map((r,i)=>{
     let id=String(r.id||'');if(!id||seenR.has(id))id='r'+Date.now().toString(36)+i;seenR.add(id);
-    return{id,k:r.k,tf:r.tf,cond:LCOND.includes(r.cond)?r.cond:'xa',from:r.from==='cur'?'cur':'next'}});
+    return{id,k:r.k,tf:r.tf,cond:LCOND.includes(r.cond)?r.cond:'xa',from:r.from==='cur'?'cur':'next',cl:CLTF[r.cl]?r.cl:'cur'}});
    S.comb=S.comb==='all'?'all':'any'}
   S.scans=(Array.isArray(S.scans)?S.scans:['pivot']).filter((k,i,a)=>SCN[k]&&a.indexOf(k)===i);
   if(!CTFV.includes(S.mtf)){ // migrate old settings: MA conditions used to live inside Pivot Scan
@@ -468,8 +470,12 @@ async function evalPivot(sym){
   const act=S.pr;
   if(act.length){
     const res=[];
-    for(const q of act){const L=await lvAt(q.tf,q.from);const ok=!!L&&test(q.cond,L[q.k]);
-      if(ok)r.hits.push({t:'lv',k:q.k,tf:q.tf,v:L[q.k],touch:touch&&(q.cond==='xa'||q.cond==='xb'),src:pk,cond:q.cond,from:q.from});
+    for(const q of act){const L=await lvAt(q.tf,q.from);let ok;
+      if(q.cl==='cur')ok=!!L&&test(q.cond,L[q.k]);
+      else{const hb=await series(sym,CLTF[q.cl]),m=hb.length,pl=m>=3?hb[m-2]:null;
+        ok=false;if(L&&pl){const lst=pl.c,pv=hb[m-3].c,v=L[q.k],tc=touch&&(q.cond==='xa'||q.cond==='xb');
+          ok=q.cond==='xa'?(tc?(pl.l<=v&&v<=pl.h):(pv<=v&&lst>v)):q.cond==='xb'?(tc?(pl.l<=v&&v<=pl.h):(pv>=v&&lst<v)):q.cond==='gte'?lst>=v:q.cond==='lte'?lst<=v:q.cond==='gt'?lst>v:q.cond==='lt'?lst<v:false}}
+      if(ok)r.hits.push({t:'lv',k:q.k,tf:q.tf,v:L[q.k],touch:touch&&(q.cond==='xa'||q.cond==='xb'),src:q.cl==='cur'?pk:'c',cond:q.cond,from:q.from,cl:q.cl});
       res.push(ok)}
     lvOk=S.comb==='any'?res.some(Boolean):res.every(Boolean)
     if(!lvOk)r.hits=[]}
@@ -608,15 +614,16 @@ ${fld('MA chart timeframe',dd(`data-m="tf" data-id="${m.id}"`,MATF,m.tf))}
 const openPR=new Set();
 function levelBlocks(){
   return S.pr.map(q=>{const o=openPR.has(q.id);
-    return `<div class="ui-sub on ${o?'ui-open':''}"><div class="ui-ah" data-pr="tog" data-id="${q.id}"><span class="ui-dot" style="background:${LVCOL[q.k]}"></span><b>${LVN[q.k]} · ${(LTF.find(x=>x[0]===q.tf)||[0,q.tf])[1]}<small>${(q.cond==='xa'?'▲ ':q.cond==='xb'?'▼ ':'')+LCN[q.cond]} · ${q.from==='next'?'Next':'Current'} period</small></b><span class="ui-chev">▾</span></div>${o?`<div class="ui-ab">
+    return `<div class="ui-sub on ${o?'ui-open':''}"><div class="ui-ah" data-pr="tog" data-id="${q.id}"><span class="ui-dot" style="background:${LVCOL[q.k]}"></span><b>${LVN[q.k]} · ${(LTF.find(x=>x[0]===q.tf)||[0,q.tf])[1]}<small>${q.cl==='cur'?'Close':CLN[q.cl]} ${(q.cond==='xa'?'▲ ':q.cond==='xb'?'▼ ':'')+LCN[q.cond]} · ${q.from==='next'?'Next':'Current'} period</small></b><span class="ui-chev">▾</span></div>${o?`<div class="ui-ab">
 <div class="ui-grid">${fld('Level',dd(`data-pr="k" data-id="${q.id}"`,Object.entries(LVN),q.k))}${fld('Timeframe',dd(`data-pr="tf" data-id="${q.id}"`,LTF,q.tf))}</div>
+${fld('Close used',dd(`data-pr="cl" data-id="${q.id}"`,CLO,q.cl))}
 ${fld('Condition',dd(`data-pr="cond" data-id="${q.id}"`,LCOND.map(v=>[v,LCN[v]]),q.cond))}
 ${fld('Level from',dd(`data-pr="from" data-id="${q.id}"`,[['next','Next period'],['cur','Current period']],q.from))}
 <div class="ui-row2"><button class="ib" data-pr="del" data-id="${q.id}">🗑 Remove this rule</button></div></div>`:''}</div>`}).join('')}
 function scanBody(k){
   if(k==='pivot')return `
 ${fld('Latest Close timeframe',dd('data-g="ctf"',CTF,S.ctf))}
-<div class="ui-grid">${fld('Match when',dd('data-g="pmode"',[['cross','Crossed'],['touch','Touching level']],S.pmode))}${fld('Price used',dd('data-g="psrc"',SRCK.map(x=>[x,SRCN[x]]),S.psrc,S.pmode==='touch'?'dim':''))}</div>
+<div class="ui-grid">${fld('Match when',dd('data-g="pmode"',[['cross','Crossed'],['touch','Touching level']],S.pmode))}${fld('Price used (current close)',dd('data-g="psrc"',SRCK.map(x=>[x,SRCN[x]]),S.psrc,S.pmode==='touch'?'dim':''))}</div>
 <div class="note">${S.pmode==='touch'?'Touching: shows the stock while the latest candle (Low ≤ level ≤ High) is trading through the level. Applies to Crossed Above / Below only; ≥ ≤ > < work as normal. The price option does not apply to touching.':'Crossed: the previous candle was on one side of the level and the latest candle is on the other side, using the price chosen (Close by default).'}</div>
 <div class="ui-lab" style="margin-top:12px">LEVEL RULES · the same level can be added many times with different timeframes</div>
 ${levelBlocks()}
@@ -690,7 +697,7 @@ let qt;const queueScan=()=>{clearTimeout(qt);qt=setTimeout(scan,250)};
 document.addEventListener('click',e=>{
   const pr=e.target.closest('[data-pr]');
   if(pr&&pr.tagName!=='SELECT'){const a=pr.dataset.pr,id=pr.dataset.id,q=S.pr.find(x=>x.id===id);
-    if(a==='add'){const nid='r'+Date.now().toString(36);const l=S.pr[S.pr.length-1];S.pr.push({id:nid,k:l?l.k:'L3',tf:'1M',cond:'xa',from:'next'});openPR.add(nid);save();drawControls();queueScan();return}
+    if(a==='add'){const nid='r'+Date.now().toString(36);const l=S.pr[S.pr.length-1];S.pr.push({id:nid,k:l?l.k:'L3',tf:'1M',cond:'xa',from:'next',cl:l?l.cl:'cur'});openPR.add(nid);save();drawControls();queueScan();return}
     if(a==='tog'){openPR.has(id)?openPR.delete(id):openPR.add(id);drawControls();return}
     if(a==='del'&&q){S.pr=S.pr.filter(x=>x!==q);openPR.delete(id);save();drawControls();queueScan();return}
     return}
@@ -846,7 +853,7 @@ function pivotMap(m){
   return s+`</svg><div class="note"><b style="color:${LVCOL.L3}">Camarilla L3</b> · <b style="color:${LVCOL.R3}">Camarilla R3</b> · <b style="color:${LVCOL.S1}">Pivot S1</b> · <b style="color:${LVCOL.R1}">Pivot R1</b> · line length short→long = D, W, M, Q, H, Y · blue dot = current price · dotted line + dot = level near the current price · thick = matched · ${(()=>{const f=[...new Set(S.pr.map(c=>c.from))];return f.length===1?(f[0]==='next'?'Next':'Current')+' period':'Next / Current period as set per level'})()}</div>`}
 function pivotBadges(p){
   return p.hits.map(h=>h.t==='lv'
-    ?`<span class="b ${h.touch||!['xb','lte','lt'].includes(h.cond)?'':'d'}">${h.touch?'◆ Touching':(h.src&&h.src!=='c'?SRCN[h.src]+' ':'')+LSYM[h.cond]} ${LTFS[h.tf]} ${h.from==='next'?'Next':'Cur'} ${LVN[h.k]} <i>${fmt(h.v)}</i></span>`
+    ?`<span class="b ${h.touch||!['xb','lte','lt'].includes(h.cond)?'':'d'}">${h.cl&&h.cl!=='cur'?CLN[h.cl].replace(' close','')+' · ':''}${h.touch?'◆ Touching':(h.src&&h.src!=='c'?SRCN[h.src]+' ':'')+LSYM[h.cond]} ${LTFS[h.tf]} ${h.from==='next'?'Next':'Cur'} ${LVN[h.k]} <i>${fmt(h.v)}</i></span>`
     :`<span class="b ${(!h.touch&&(h.mode==='xb'||h.mode==='lte'))?'d':''}">${h.touch?'◆ Touching':(h.src&&h.src!=='c'?SRCN[h.src]+' ':'')+MAT[h.mode]} ${h.name} <i>${fmt(h.v)}</i></span>`).join('')}
 function row(r){
   const act=activeScans(),c=r.chg>=0?'up':'dn',R=r.res;
