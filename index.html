@@ -195,17 +195,17 @@ const UNI=[['nifty50','Nifty 50'],['nifty200','Nifty 200'],['nifty500','Nifty 50
 const CTF=[['1m','1 min'],['5m','5 min'],['15m','15 min'],['30m','30 min'],['1h','1 hour'],['1D','Daily'],['1W','Weekly'],['1M','Monthly'],['1Q','Quarterly'],['6M','Half-yearly'],['1Y','Yearly']];
 const CTFV=CTF.map(x=>x[0]);
 const LTF=[['1D','Daily'],['1W','Weekly'],['1M','Monthly'],['1Q','Quarterly'],['6M','Half-yearly'],['1Y','Yearly']];
-const LCOND=['xa','xb','gte','lte','gt','lt'];
-const LCN={xa:'Crossed Above',xb:'Crossed Below',gte:'≥ Greater than or equal',lte:'≤ Less than or equal',gt:'> Greater than',lt:'< Less than'};
-const LSYM={xa:'▲',xb:'▼',gte:'≥',lte:'≤',gt:'>',lt:'<'};
+const LCOND=['xa','xb','gte','lte','gt','lt','btw'];
+const LCN={xa:'Crossed Above',xb:'Crossed Below',gte:'≥ Greater than or equal',lte:'≤ Less than or equal',gt:'> Greater than',lt:'< Less than',btw:'⟷ In between'};
+const LSYM={xa:'▲',xb:'▼',gte:'≥',lte:'≤',gt:'>',lt:'<',btw:'⟷'};
 const SRCK=['c','h','l','o'],SRCN={c:'Close',h:'High',l:'Low',o:'Open'};
 const ALLTF=['1D','1W','1M','1Q','6M','1Y'];
-const LVCOL={L3:'#5cc8ff',R3:'#ff7eb8',S1:'#86efac',R1:'#fb923c',PP:'#e5e7eb'};
+const LVCOL={L3:'#5cc8ff',R3:'#ff7eb8',S1:'#86efac',R1:'#fb923c',PP:'#e5e7eb',BC:'#a78bfa',TC:'#a78bfa'};
 const TFDASH={'1D':'','1W':'7 3','1M':'11 3 2 3','1Q':'2 3','6M':'14 4','1Y':'1 2.5'};
 const IND_P=[['c','Close'],['o','Open'],['h','High'],['l','Low']];
-const INDALL=[...IND_P,...Object.entries(LVN),...Object.entries(LVN).map(([k,n])=>['t'+k,'Tomorrow '+n])];
+const INDALL=[...IND_P,...Object.entries(LVN),['CPR','CPR Box'],...Object.entries(LVN).map(([k,n])=>['t'+k,'Tomorrow '+n]),['tCPR','Tomorrow CPR Box']];
 const INDN=Object.fromEntries(INDALL);
-const isLvInd=i=>i.length>1,isNext=i=>i[0]==='t',lvKey=i=>isNext(i)?i.slice(1):i;
+const isBox=i=>i==='CPR'||i==='tCPR',isLvInd=i=>i.length>1,isNext=i=>i[0]==='t',lvKey=i=>isNext(i)?i.slice(1):i;
 const TFNM=Object.fromEntries(CTF),UNIT={'1D':'day','1W':'week','1M':'month','1Q':'quarter','6M':'half-year','1Y':'year'};
 const offLab=(tf,n)=>n===0?'Latest candle':`${n} ${UNIT[tf]||'candle'}${n>1?'s':''} ago`;
 const opTxt=o=>`${TFNM[o.tf]||o.tf}${o.off?' ('+o.off+' ago)':''} » ${INDN[o.ind]}`;
@@ -483,11 +483,22 @@ async function evalPivot(sym){
   const ser=async tf=>sc[tf]||(sc[tf]=await series(sym,tf));
   const val=async(o,sh)=>{const b=await ser(o.tf),i=b.length-1-o.off-sh;if(i<0)return null;
     if(!isLvInd(o.ind))return{v:b[i][o.ind],bar:b[i]};
-    const src=isNext(o.ind)?b[i]:b[i-1];if(!src)return null;return{v:levelsFrom(src)[lvKey(o.ind)],bar:b[i]}};
+    const src=isNext(o.ind)?b[i]:b[i-1];if(!src)return null;
+    if(isBox(o.ind)){const c=cprFrom(src);return{v:c.P,lo:c.lo,hi:c.hi,zone:true,bar:b[i]}}
+    return{v:levelsFrom(src)[lvKey(o.ind)],bar:b[i]}};
+  const zs=Z=>Z.zone?`${fmt(Z.lo)}–${fmt(Z.hi)}`:fmt(Z.v);
   const passed=[];
   for(const q of act){
     const A=await val(q.l,0),B=await val(q.r,0),lP=!isLvInd(q.l.ind),rP=!isLvInd(q.r.ind);let ok=false;
-    if(A&&B&&A.v!=null&&B.v!=null){const a=A.v,b=B.v;
+    if(A&&B&&A.v!=null&&B.v!=null&&(A.zone||B.zone||q.op==='btw')){const aZ=!!A.zone,bZ=!!B.zone,op=q.op;
+      if(op==='btw'){ok=bZ&&!aZ?(A.v>=B.lo&&A.v<=B.hi):aZ&&!bZ?(B.v>=A.lo&&B.v<=A.hi):aZ&&bZ?(A.lo>=B.lo&&A.hi<=B.hi):false}
+      else if(bZ&&!aZ){const X=(op==='xa'||op==='xb')?await val(q.l,1):null;
+        ok=op==='gte'?A.v>=B.hi:op==='gt'?A.v>B.hi:op==='lte'?A.v<=B.lo:op==='lt'?A.v<B.lo:op==='xa'?(!!X&&X.v<=B.hi&&A.v>B.hi):(!!X&&X.v>=B.lo&&A.v<B.lo)}
+      else if(aZ&&!bZ){const X=(op==='xa'||op==='xb')?await val(q.l,1):null;
+        ok=op==='gte'?A.lo>=B.v:op==='gt'?A.lo>B.v:op==='lte'?A.hi<=B.v:op==='lt'?A.hi<B.v:op==='xa'?(!!X&&X.lo<=B.v&&A.lo>B.v):(!!X&&X.hi>=B.v&&A.hi<B.v)}
+      else ok=op==='gte'?A.lo>=B.hi:op==='gt'?A.lo>B.hi:op==='lte'?A.hi<=B.lo:op==='lt'?A.hi<B.lo:false;
+      if(ok)r.hits.push({t:'rule',q,lv:A.v,rv:B.v,lvs:zs(A),rvs:zs(B),touch:false})}
+    else if(A&&B&&A.v!=null&&B.v!=null){const a=A.v,b=B.v;
       if(q.op==='gte')ok=a>=b;else if(q.op==='lte')ok=a<=b;else if(q.op==='gt')ok=a>b;else if(q.op==='lt')ok=a<b;
       else{
         if(touch&&lP!==rP){const pb=lP?A.bar:B.bar,lv=lP?b:a;ok=pb.l<=lv&&lv<=pb.h}
@@ -509,6 +520,7 @@ async function evalPivot(sym){
         let o=null,pi=-1;act.forEach((q,i)=>{if(o)return;for(const x of [q.l,q.r])if(!o&&isLvInd(x.ind)&&lvKey(x.ind)===k&&x.tf===tf){o=x;pi=i}});
         const oo=o||{tf,off:0,ind:'t'+k},g=await val(oo,0);if(!g)continue;
         lv.push({k,tf,v:g.v,ind:oo.ind,hit:pi>=0&&passed[pi]})}}
+    for(const [i,q] of act.entries())for(const x of [q.l,q.r])if(isBox(x.ind)&&!lv.some(l=>l.k==='BC'&&l.tf===x.tf)){const g=await val(x,0);if(g&&g.zone){lv.push({k:'BC',tf:x.tf,v:g.lo,ind:x.ind,hit:passed[i]},{k:'TC',tf:x.tf,v:g.hi,ind:x.ind,hit:passed[i]})}}
     r.map={bars:cs.slice(-14),cmp:cs[cs.length-1].c,lv}}
   return r}
 
@@ -659,7 +671,7 @@ ${fld('Crossed Above / Below match',dd('data-g="pmode"',[['cross','Crossed (pric
 ${levelBlocks()}
 <div class="ui-row2"><button class="ib" data-pr="add">➕ Add rule</button></div>
 ${fld('Between the rules',dd('data-g="comb"',[['any','Any rule matches (OR)'],['all','All rules must match (AND)']],S.comb))}
-${info('i-pv','What the names mean','<b>Close / Open / High / Low</b> = that candle\'s price on the timeframe you pick; "Candle" lets you use an older candle (for example 1 month ago).<br><b>Camarilla L3 / R3, Pivot S1 / R1</b> = the level that applies to the CURRENT period (calculated from the previous candle).<br><b>Tomorrow Camarilla L3 …</b> = the level for the NEXT period (calculated from the latest candle).<br>"1 month ago » Camarilla L3" = the level that applied one month back.<br>Crossed Above/Below with a level: the level stays fixed and the price is compared with its previous candle.')}`;
+${info('i-pv','What the names mean','<b>CPR Box / Tomorrow CPR Box</b> = the zone between BC and TC (BC = (High+Low)/2, TC = 2×Pivot − BC) of the current / next period. With a box: ≥ or &gt; = above the box, ≤ or &lt; = below the box, Crossed Above / Below = crosses its top / bottom edge, <b>⟷ In between</b> = inside the box. Example: Tomorrow Camarilla L3 ⟷ In between Tomorrow CPR Box = bullish Inside Camarilla CPR (use R3 for bearish).<br><b>Close / Open / High / Low</b> = that candle\'s price on the timeframe you pick; "Candle" lets you use an older candle (for example 1 month ago).<br><b>Camarilla L3 / R3, Pivot S1 / R1</b> = the level that applies to the CURRENT period (calculated from the previous candle).<br><b>Tomorrow Camarilla L3 …</b> = the level for the NEXT period (calculated from the latest candle).<br>"1 month ago » Camarilla L3" = the level that applied one month back.<br>Crossed Above/Below with a level: the level stays fixed and the price is compared with its previous candle.')}`;
   if(k==='ma')return `
 ${fld('Latest Close timeframe',dd('data-g="mtf"',CTF,S.mtf))}
 <div class="ui-grid">${fld('Match when',dd('data-g="mmode"',[['cross','Crossed'],['touch','Touching MA']],S.mmode))}${fld('Price used',dd('data-g="msrc"',SRCK.map(x=>[x,SRCN[x]]),S.msrc))}</div>
@@ -693,7 +705,7 @@ ${fld('Timeframes (tap one or more)',chipsRow('vcpt',MATF,S.vcpt.t))}
 ${info('i-vcp','How Stage 2 VCP works','Weekly and Monthly use the same rules with all bar counts scaled to the timeframe (for example a 5-day base becomes 1 week); on Monthly there are very few bars, so treat it as a rough guide.<br>Rules: (1) Stage 2 uptrend. (2) Strong and smooth prior uptrend. (3) Good volume activity. (4) Orderly pullback, no loose or wide moves. (5) Base not deeper than the max depth. (6) Constructive base: length in range, close above SMA 50 and in the upper half. (7) Young trend: 1st or 2nd flag only. (8) Volume contracting in the base. "Rules required to pass" lets you loosen the match (8 of 8 is the strictest).')}`;
   if(k==='vol')return `
 ${fld('Latest candle timeframe',dd('data-g="vtf"',CTF,S.vtf))}
-<div class="ui-grid">${fld('Spike size (× average)',dd('data-g="vmult"',[1.5,2,3,5].map(m=>[m,m+'×']),S.vol.mult))}${fld('Average volume period',`<input type="number" inputmode="numeric" data-vv="n" value="${S.vol.n}">`)}</div>
+<div class="ui-grid">${fld('Spike size (× average)',dd('data-g="vmult"',[1,1.5,2,3,5].map(m=>[m,m+'×']),S.vol.mult))}${fld('Average volume period',`<input type="number" inputmode="numeric" data-vv="n" value="${S.vol.n}">`)}</div>
 ${fld('Candle colour',dd('data-g="vgreen"',[[0,'Any'],[1,'Green only (close > open)']],S.vol.green?1:0))}
 ${info('i-vol','How Volume Spike works','Latest candle volume ÷ average volume of the previous N candles (SMA, the latest candle is not included). For a candle that is still forming (15 min, 1 hour, today\'s Daily) the volume so far is counted, so a spike may appear later in the candle.')}`;
   return ''}
@@ -837,6 +849,7 @@ const TFL=Object.fromEntries(LTF);
 function ibExt(R){const ma=[],pv=[],leg=[];
   if(R.ma&&R.ma.vals)for(const v of R.ma.vals){ma.push({t:v.s,v:v.v,hit:R.ma.hits.some(h=>h.k===v.id)});leg.push(`<b style="color:#a78bfa">${v.s}</b> = ${v.full} (purple line)`)}
   if(R.pivot&&R.pivot.map){const seen=new Set();for(const q of S.pr)for(const o of [q.l,q.r]){if(!isLvInd(o.ind))continue;const k=lvKey(o.ind),key=k+o.tf;if(seen.has(key))continue;seen.add(key);
+    if(isBox(o.ind)){const nx0=isNext(o.ind);for(const kk of ['TC','BC']){const e=R.pivot.map.lv.find(l=>l.k===kk&&l.tf===o.tf);if(e)pv.push({t:LTFS[o.tf]+' '+(nx0?'T ':'')+'CPR '+(kk==='TC'?'top':'low'),v:e.v,hit:e.hit,k:kk})}leg.push(`<b style="color:#a78bfa">${LTFS[o.tf]} ${nx0?'T ':''}CPR</b> = ${TFL[o.tf]} ${nx0?'Tomorrow ':''}CPR Box (BC–TC)`);continue}
     const e=R.pivot.map.lv.find(l=>l.k===k&&l.tf===o.tf);if(!e)continue;const nx=isNext(e.ind),lab=LTFS[o.tf]+' '+(nx?'T ':'')+k;
     pv.push({t:lab,v:e.v,hit:e.hit,k});leg.push(`<b style="color:${LVCOL[k]}">${lab}</b> = ${TFL[o.tf]} ${nx?'Tomorrow ':''}${LVN[k]}`)}}
   return{ma,pv,legend:leg.length?'Other lines: '+leg.join(' · '):''}}
@@ -902,6 +915,7 @@ function pivotMap(m){
   const y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
   let s=`<svg class="mini" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Levels vs current price">`;
   s+=`<line x1="8" x2="${W-6}" y1="${y(cmp)}" y2="${y(cmp)}" stroke="#2f9bff" stroke-width=".8" stroke-dasharray="1 3" opacity=".7"/>`;
+  {const bx={};m.lv.forEach(l=>{if(l.k==='BC'||l.k==='TC')(bx[l.tf]=bx[l.tf]||{})[l.k]=l.v});for(const tf in bx)if(bx[tf].BC!=null&&bx[tf].TC!=null){const a=Math.max(bx[tf].BC,bx[tf].TC),b2=Math.min(bx[tf].BC,bx[tf].TC);s+=`<rect x="${x0}" y="${y(a)}" width="${LEN[tf]}" height="${Math.max(2,y(b2)-y(a))}" fill="#a78bfa" fill-opacity=".22" stroke="#a78bfa" stroke-width="1"/>`}}
   m.lv.forEach(l=>{s+=`<line x1="${x0}" x2="${x0+LEN[l.tf]}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${LVCOL[l.k]}" stroke-width="${l.hit?3:1.8}" stroke-linecap="round"/>`});
   m.lv.filter(l=>Math.abs(l.v-cmp)/cmp<=.01).forEach(l=>{ // levels close to the current price: dotted line + dot
     const yy=y(l.v);
@@ -911,10 +925,10 @@ function pivotMap(m){
   const lab=m.lv.map(l=>({y:y(l.v),x:x0+LEN[l.tf]+5,t:`${LTFS[l.tf]} ${fmt(l.v)}`,f:LVCOL[l.k],b:l.hit})).sort((a,b)=>a.y-b.y);
   for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+9.5)lab[k].y=lab[k-1].y+9.5;
   lab.forEach(o=>s+=`<rect x="${o.x-1}" y="${o.y-6}" width="${o.t.length*5.6+3}" height="9.5" rx="2" fill="#0e1529" opacity=".85"/><text x="${o.x}" y="${o.y+2}" fill="${o.f}" ${o.b?'font-weight="700"':''}>${o.t}</text>`);
-  return s+`</svg><div class="note"><b style="color:${LVCOL.L3}">Camarilla L3</b> · <b style="color:${LVCOL.R3}">Camarilla R3</b> · <b style="color:${LVCOL.S1}">Pivot S1</b> · <b style="color:${LVCOL.R1}">Pivot R1</b> · <b style="color:${LVCOL.PP}">Pivot Point</b> · line length short→long = D, W, M, Q, H, Y · blue dot = current price · dotted line + dot = level near the current price · thick = matched · levels as used in your rules (default: Tomorrow / next period)</div>`}
+  return s+`</svg><div class="note"><b style="color:${LVCOL.L3}">Camarilla L3</b> · <b style="color:${LVCOL.R3}">Camarilla R3</b> · <b style="color:${LVCOL.S1}">Pivot S1</b> · <b style="color:${LVCOL.R1}">Pivot R1</b> · <b style="color:${LVCOL.PP}">Pivot Point</b> · <b style="color:#a78bfa">CPR Box (BC–TC)</b> · line length short→long = D, W, M, Q, H, Y · blue dot = current price · dotted line + dot = level near the current price · thick = matched · levels as used in your rules (default: Tomorrow / next period)</div>`}
 function pivotBadges(p){
   return p.hits.map(h=>h.t==='rule'
-    ?`<span class="b ${['xb','lte','lt'].includes(h.q.op)&&!h.touch?'d':''}">${h.touch?'◆ Touching · ':''}${ruleTxt(h.q).replace(/\s+/g,' ')} <i>${fmt(h.lv)} / ${fmt(h.rv)}</i></span>`
+    ?`<span class="b ${['xb','lte','lt'].includes(h.q.op)&&!h.touch?'d':''}">${h.touch?'◆ Touching · ':''}${ruleTxt(h.q).replace(/\s+/g,' ')} <i>${h.lvs||fmt(h.lv)} / ${h.rvs||fmt(h.rv)}</i></span>`
     :h.t==='lv'
     ?`<span class="b ${h.touch||!['xb','lte','lt'].includes(h.cond)?'':'d'}">${h.cl&&h.cl!=='cur'?CLN[h.cl].replace(' close','')+' · ':''}${h.touch?'◆ Touching':(h.src&&h.src!=='c'?SRCN[h.src]+' ':'')+LSYM[h.cond]} ${LTFS[h.tf]} ${h.from==='next'?'Next':h.from==='prev'?'Prev':'Cur'} ${LVN[h.k]} <i>${fmt(h.v)}</i></span>`
     :`<span class="b ${(!h.touch&&(h.mode==='xb'||h.mode==='lte'))?'d':''}">${h.touch?'◆ Touching':(h.src&&h.src!=='c'?SRCN[h.src]+' ':'')+MAT[h.mode]} ${h.name} <i>${fmt(h.v)}</i></span>`).join('')}
