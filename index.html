@@ -274,7 +274,7 @@ function fixS(){
   S.ibmode=S.ibmode==='brk'?'brk':'form';
   {const tf2=a=>(Array.isArray(a)?a:[]).filter(t=>['1D','1W','1M'].includes(t));
    for(const k of ['s2','vcpt']){const o=S[k]&&typeof S[k]==='object'?S[k]:{t:['1D'],c:'any'};S[k]={t:tf2(o.t),c:o.c==='all'?'all':'any'}}}
-  {const o=S.icpr&&typeof S.icpr==='object'?S.icpr:{t:['1M'],c:'any'};S.icpr={t:(Array.isArray(o.t)?o.t:[]).filter((t,i,a)=>LTF.some(x=>x[0]===t)&&a.indexOf(t)===i),c:o.c==='all'?'all':'any',p:FRI[o.p]?o.p:'next'}}
+  {const o=S.icpr&&typeof S.icpr==='object'?S.icpr:{t:['1M'],c:'any'};S.icpr={t:(Array.isArray(o.t)?o.t:[]).filter((t,i,a)=>LTF.some(x=>x[0]===t)&&a.indexOf(t)===i),c:o.c==='all'?'all':'any',p:FRI[o.p]?o.p:'next',d:['bull','bear'].includes(o.d)?o.d:'both'}}
   {const tfs=a=>(Array.isArray(a)?a:[]).filter(t=>['1D','1W','1M'].includes(t));
    const o=S.ib&&typeof S.ib==='object'?S.ib:(S.ibmode==='brk'?{f:[],b:[S.ibtf]}:{f:[S.ibtf],b:[]});
    S.ib={f:tfs(o.f),fc:o.fc==='all'?'all':'any',b:tfs(o.b),bc:o.bc==='all'?'all':'any',m:tfs(o.m),mc:o.mc==='all'?'all':'any'}}
@@ -549,7 +549,8 @@ async function evalStock(st){
     else if(k==='icpr'){const items=[],rs=[];
       for(const tf of S.icpr.t){const b=await series(sym,tf),x=b.length>=FRI[S.icpr.p]?cprFrom(b[b.length-FRI[S.icpr.p]]):null;let ok=false,side='';
         if(x){const lIn=x.L3>=x.lo&&x.L3<=x.hi,rIn=x.R3>=x.lo&&x.R3<=x.hi;
-          if(lIn&&!rIn){ok=true;side='bull'}else if(rIn&&!lIn){ok=true;side='bear'}}
+          if(lIn&&!rIn){ok=true;side='bull'}else if(rIn&&!lIn){ok=true;side='bear'}
+          if(ok&&S.icpr.d!=='both'&&side!==S.icpr.d)ok=false}
         rs.push(ok);if(ok)items.push({tf,x,side})}
       o.res.icpr={ok:rs.length>0&&(S.icpr.c==='all'?rs.every(Boolean):rs.some(Boolean)),items}}
     else if(k==='ib')o.res.ib=await evalIB(sym);
@@ -624,7 +625,7 @@ const MSYM={xa:'▲',xb:'▼',gte:'≥',lte:'≤'};
 function summ(k){
   if(k==='pivot')return S.pr.length?`${S.pr.length} rule${S.pr.length>1?'s':''}${S.pr.length>1?' · '+(S.comb==='all'?'AND':'OR'):''} · ${ruleTxt(S.pr[0]).replace(/\s+/g,' ')}${S.pr.length>1?' …':''}`:'Tap to add rules';
   if(k==='ma'){const a=S.mas.filter(m=>m.mode!=='off').map(m=>`${maName(m)} ${MSYM[m.mode]}`);return a.length?a.join(' · '):'Tap to set MA conditions'}
-  if(k==='icpr')return S.icpr.t.length?`${tfShort(S.icpr.t)} · ${S.icpr.c==='all'?'AND':'OR'} · ${S.icpr.p==='next'?'Tomorrow':S.icpr.p==='cur'?'Current':'Previous'}`:'Pick a timeframe';
+  if(k==='icpr')return S.icpr.t.length?`${S.icpr.d==='bull'?'Bullish':S.icpr.d==='bear'?'Bearish':'Bull+Bear'} · ${tfShort(S.icpr.t)} · ${S.icpr.c==='all'?'AND':'OR'} · ${S.icpr.p==='next'?'Tomorrow':S.icpr.p==='cur'?'Current':'Previous'}`:'Pick a timeframe';
   if(k==='s2')return S.s2.t.length?`${tfShort(S.s2.t)} · ${S.s2.c==='all'?'AND':'OR'}`:'Pick a timeframe';
   if(k==='ib'){const p=[];if(S.ib.f.length)p.push('Formed '+tfShort(S.ib.f));if(S.ib.b.length)p.push('Baby brk '+tfShort(S.ib.b));if(S.ib.m.length)p.push('Mother brk '+tfShort(S.ib.m));return p.length?p.join(' · '):'Pick a timeframe'}
   if(k==='vcp')return S.vcpt.t.length?`${tfShort(S.vcpt.t)} · ${S.vcpt.c==='all'?'AND':'OR'} · ${S.vcp.req} of 8 rules`:'Pick a timeframe';
@@ -669,6 +670,7 @@ ${maRows()}
   if(k==='icpr')return `
 ${fld('Timeframes (tap one or more)',chipsRow('icprt',LTF,S.icpr.t))}
 ${fld('Between timeframes',dd('data-g="icprc"',ANYALL,S.icpr.c))}
+${fld('Signal',dd('data-g="icprd"',[['both','Both: Bullish + Bearish Camarilla CPR'],['bull','Bullish Camarilla CPR (L3 inside CPR)'],['bear','Bearish Camarilla CPR (R3 inside CPR)']],S.icpr.d))}
 ${fld('CPR / levels of',dd('data-g="icprp"',[['next','Tomorrow (next period)'],['cur','Current period'],['prev','Previous period']],S.icpr.p))}
 ${info('i-icpr','How Inside Camarilla CPR works','For each chosen timeframe the NEXT period\'s levels are calculated from the latest candle: Pivot = (H+L+C)/3, BC = (H+L)/2, TC = 2×Pivot − BC. The CPR is the zone between BC and TC.<br><b style="color:#22c55e">Bullish box:</b> Camarilla L3 lies inside the CPR (between BC and TC, close to the Pivot).<br><b style="color:#ef4444">Bearish box:</b> Camarilla R3 lies inside the CPR.<br>L3 and R3 together can never both fit inside a CPR (L3–R3 is always wider than BC–TC), so one of them inside is the signal. The match is exact: the level must lie between BC and TC.')}`;
   if(k==='s2')return `
@@ -720,6 +722,7 @@ function applyG(g,v,b){
   else if(g==='icprt'){const a=S.icpr.t,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
   else if(g==='icprc')S.icpr.c=v;
   else if(g==='icprp')S.icpr.p=v;
+  else if(g==='icprd')S.icpr.d=v;
   else if(g==='s2c')S.s2.c=v;
   else if(g==='vcpc')S.vcpt.c=v;
   else if(g==='ibmc')S.ib.mc=v;
