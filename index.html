@@ -30,7 +30,7 @@ button{font:inherit;color:inherit}
 .lvn{font-size:12.5px;margin-bottom:4px;font-weight:600}
 .mag{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .mag>div{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
-select,input[type=text],input[type=number]{background:#0e1529;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit;width:100%}
+select,input[type=text],input[type=number],input[type=date],input[type=time]{background:#0e1529;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit;width:100%}
 .marow{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:#0e1529;overflow:hidden}
 .marow.on{border-color:var(--up)}
 .mah{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;font-size:13px}
@@ -73,6 +73,7 @@ select,input[type=text],input[type=number]{background:#0e1529;color:var(--tx);bo
 .prow .ib{padding:6px 9px}
 .prow.dflt .chip{border-color:var(--warn)}
 .tools{display:flex;gap:6px;margin:6px 12px;flex-wrap:wrap}
+.ibg1{margin-top:8px}.ibg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.ibc{min-width:0}.ibt{font-size:11px;font-weight:700;color:var(--mut)}.ibc .mini{margin-top:3px;max-width:none}.mini.cp text{font-size:9px}.mini .vbox{fill:rgba(245,158,11,.10);stroke:#f59e0b;stroke-width:1.4;stroke-dasharray:5 3}.mini .lma.lnx,.mini .lpv.lnx{stroke-width:2.4}.mini .lma{stroke-width:1.2;stroke-dasharray:7 2 1 2}.mini .lpv{stroke-width:1.1;stroke-dasharray:1 3}.mini text.tx{font-weight:600}.mini.ibone text{font-size:10px}.mini .lnx{stroke-width:2.4}.mini .tm{font-size:7.5px}
 .mini{width:100%;max-width:380px;height:auto;display:block;margin-top:8px;background:#0e1529;border:1px solid var(--line);border-radius:10px}
 .mini line{stroke-width:1.2}
 .mini .cu{fill:var(--up);stroke:var(--up)}
@@ -103,6 +104,7 @@ select,input[type=text],input[type=number]{background:#0e1529;color:var(--tx);bo
 .dsh{display:inline-flex;align-items:center;gap:2px}
 
 /* ===== redesign ===== */
+.btb{display:block;flex-basis:100%;background:rgba(245,158,11,.14);color:var(--warn);border-radius:8px;padding:6px 10px;font-size:12px;margin-bottom:6px}
 body{background:radial-gradient(1200px 500px at 50% -200px,#16234a 0,var(--bg) 60%) no-repeat,var(--bg)}
 header{background:rgba(11,16,32,.92);backdrop-filter:blur(8px)}
 h1{font-size:17px;letter-spacing:.2px}
@@ -236,6 +238,16 @@ function fixS(){
    for(const k of Object.keys(DEF.lv)){const x=(S.lc||{})[k]||old;lc[k]={cond:LCOND.includes(x.cond)?x.cond:old.cond,from:x.from==='cur'?'cur':'next',multi:x.multi==='all'?'all':'any'}}
    S.lc=lc}
   const lv={};for(const k of Object.keys(DEF.lv))lv[k]=Array.isArray((S.lv||{})[k])?S.lv[k].filter(t=>LTF.some(x=>x[0]===t)):[];S.lv=lv;
+  if(!Array.isArray(S.pr)){ // migrate: old per-level timeframes become individual rules
+    S.pr=[];let n=0,multiAll=false;
+    for(const k of Object.keys(DEF.lv)){if(S.lv[k].length>1&&S.lc[k].multi==='all')multiAll=true;
+      for(const tf of S.lv[k])S.pr.push({id:'r'+(n++),k,tf,cond:S.lc[k].cond,from:S.lc[k].from})}
+    if(S.comb!=='all'&&multiAll&&Object.values(S.lv).filter(a=>a.length).length===1)S.comb='all'}
+  {const seenR=new Set();
+   S.pr=S.pr.filter(r=>r&&typeof r==='object'&&DEF.lv[r.k]&&LTF.some(x=>x[0]===r.tf)).map((r,i)=>{
+    let id=String(r.id||'');if(!id||seenR.has(id))id='r'+Date.now().toString(36)+i;seenR.add(id);
+    return{id,k:r.k,tf:r.tf,cond:LCOND.includes(r.cond)?r.cond:'xa',from:r.from==='cur'?'cur':'next'}});
+   S.comb=S.comb==='all'?'all':'any'}
   S.scans=(Array.isArray(S.scans)?S.scans:['pivot']).filter((k,i,a)=>SCN[k]&&a.indexOf(k)===i);
   if(!CTFV.includes(S.mtf)){ // migrate old settings: MA conditions used to live inside Pivot Scan
     S.mtf=CTFV.includes(S.ctf)?S.ctf:'1D';
@@ -263,7 +275,7 @@ const save=()=>{try{localStorage.cps_state=JSON.stringify(S)}catch(e){}};
 // ---------- saved settings (presets) ----------
 let PR=[];try{PR=JSON.parse(localStorage.cps_presets||'[]');if(!Array.isArray(PR))PR=[]}catch(e){PR=[]}
 const savePR=()=>{try{localStorage.cps_presets=JSON.stringify(PR)}catch(e){}};
-const PKEYS=['uni','ctf','mtf','lmode','side','comb','view','lv','lc','mas','scans','scomb','s2','vcpt','ib','ibtf','vtf','vol','ibmode','pmode','mmode','psrc','msrc','vcp'];
+const PKEYS=['uni','ctf','mtf','lmode','side','comb','view','lv','lc','pr','mas','scans','scomb','s2','vcpt','ib','ibtf','vtf','vol','ibmode','pmode','mmode','psrc','msrc','vcp'];
 const snap=()=>JSON.parse(JSON.stringify(Object.fromEntries(PKEYS.map(k=>[k,S[k]]))));
 function applyP(p){const x=JSON.parse(JSON.stringify(p.s||{}));
   for(const k of PKEYS)if(x[k]!==undefined)S[k]=x[k];
@@ -271,6 +283,7 @@ function applyP(p){const x=JSON.parse(JSON.stringify(p.s||{}));
   if(x.scans===undefined)S.scans=['pivot'];
   if(x.mtf===undefined)S.mtf=undefined;
   if(x.lc===undefined)S.lc=undefined;
+  if(x.pr===undefined)S.pr=undefined;
   if(x.ib===undefined)S.ib=undefined;
   if(x.s2===undefined)S.s2=undefined;
   if(x.vcpt===undefined)S.vcpt=undefined;
@@ -284,13 +297,24 @@ function px(u){const w=(S.worker||'').trim().replace(/\/$/,'');return w?`${w}/?u
 const YP={'1m':['1m','5d'],'5m':['5m','5d'],'15m':['15m','1mo'],'30m':['30m','1mo'],'1h':['60m','3mo'],'d':['1d','2y'],'w':['1wk','6y'],'m':['1mo','25y']};
 const isIntra=k=>['1m','5m','15m','30m','1h'].includes(k);
 const cache=new Map(),inflight=new Map();
+// Backtest (as-of date): not saved, always starts empty. cutD = end of the chosen day, cutT = chosen time (or end of day), both IST -> epoch seconds
+const BT={d:'',t:'',cutD:0,cutT:0};
+const DUR={'1m':60,'5m':300,'15m':900,'30m':1800,'1h':3600};
+function setBT(d,t){BT.d=d||'';BT.t=d?(t||''):'';
+  if(!BT.d){BT.cutD=BT.cutT=0;return}
+  const[y,m,dd]=BT.d.split('-').map(Number);
+  BT.cutD=Date.UTC(y,m-1,dd,23,59,59)/1000-19800;
+  if(BT.t){const[H,M]=BT.t.split(':').map(Number);BT.cutT=Date.UTC(y,m-1,dd,H,M,0)/1000-19800}else BT.cutT=BT.cutD}
 async function base(sym,key){
-  const ck=sym+'|'+key,ttl=isIntra(key)?45e3:6e5,h=cache.get(ck);
+  const bt=BT.cutD>0,ck=sym+'|'+key+(bt?(isIntra(key)?'|bt'+BT.cutD:(key==='d'?'|5y':'')):''),ttl=isIntra(key)?45e3:6e5,h=cache.get(ck);
   if(h&&Date.now()-h.ts<ttl)return h.v;
   if(inflight.has(ck))return inflight.get(ck);
   const p=(async()=>{const[iv,rg]=YP[key];let err;
     for(const host of['query1','query2']){try{
-      const u=`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}.NS?interval=${iv}&range=${rg}&includePrePost=false`;
+      let rq='range='+rg;
+      if(bt&&isIntra(key)){const back={'1m':4,'5m':20,'15m':20,'30m':25,'1h':300}[key]*86400;rq='period1='+(BT.cutD-back)+'&period2='+(BT.cutD+86400)}
+      else if(bt&&key==='d')rq='range=5y';
+      const u=`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}.NS?interval=${iv}&${rq}&includePrePost=false`;
       const r=await fetch(px(u));if(!r.ok)throw new Error('http '+r.status);
       const j=await r.json();const res=j.chart&&j.chart.result&&j.chart.result[0];if(!res)throw new Error('nodata');
       const q=res.indicators.quote[0],out=[];
@@ -304,10 +328,19 @@ function resample(b,kind){const out=[];let key=null,cur=null;
     const k=kind==='y'?''+y:kind==='h'?y+'-'+(m/6|0):y+'-'+(m/3|0);
     if(k!==key){key=k;cur={t:x.t,o:x.o,h:x.h,l:x.l,c:x.c,v:x.v||0};out.push(cur)}else{cur.h=Math.max(cur.h,x.h);cur.l=Math.min(cur.l,x.l);cur.c=x.c;cur.v+=x.v||0}}
   return out}
+// Backtest cut: keep only what was known at the chosen date/time; the running weekly/monthly candle is rebuilt from daily candles up to that day
+async function btCut(sym,key,b){
+  if(isIntra(key))return b.filter(x=>x.t+DUR[key]<=BT.cutT);
+  if(key==='d')return b.filter(x=>x.t<=BT.cutD);
+  const pre=b.filter(x=>x.t<=BT.cutD);if(!pre.length)return pre;
+  const last=pre[pre.length-1],dly=(await base(sym,'d')).filter(x=>x.t<=BT.cutD&&x.t>=last.t-21600);
+  if(dly.length){pre[pre.length-1]={t:last.t,o:dly[0].o,h:Math.max(...dly.map(x=>x.h)),l:Math.min(...dly.map(x=>x.l)),c:dly[dly.length-1].c,v:dly.reduce((a,x)=>a+(x.v||0),0)}}
+  return pre}
 async function series(sym,tf){
   const m={'1D':['d'],'1W':['w'],'1M':['m'],'1Q':['m','q'],'6M':['m','h'],'1Y':['m','y']}[tf];
-  if(!m)return base(sym,tf);
-  const b=await base(sym,m[0]);return m[1]?resample(b,m[1]):b}
+  const k=m?m[0]:tf;let b=await base(sym,k);
+  if(BT.cutD)b=await btCut(sym,k,b);
+  return m&&m[1]?resample(b,m[1]):b}
 
 // ---------- maths ----------
 function levelsFrom(b){const{h,l,c}=b,r=h-l,P=(h+l+c)/3;
@@ -321,8 +354,7 @@ function maValue(b,type,n){const c=b.map(x=>x.c),L=c.length;
   return null}
 const maName=m=>m.type.toUpperCase()+' '+m.n+' '+TFN[m.tf];
 const anyMA=()=>S.mas.some(m=>m.mode!=='off');
-const lvPairs=()=>Object.entries(S.lv).flatMap(([k,a])=>a.map(tf=>[k,tf]));
-const anyLv=()=>lvPairs().length>0;
+const anyLv=()=>S.pr.length>0;
 const activeScans=()=>S.scans.filter(k=>k==='pivot'?anyLv():k==='ma'?anyMA():k==='ib'?(S.ib.f.length>0||S.ib.b.length>0||S.ib.m.length>0):k==='s2'?S.s2.t.length>0:k==='vcp'?S.vcpt.t.length>0:true);
 
 // Stage 2 (daily bars)
@@ -433,29 +465,29 @@ async function evalPivot(sym){
   const test=(c,v)=>c==='xa'?(touch?touching(v):(prev<=v&&last>v)):c==='xb'?(touch?touching(v):(prev>=v&&last<v)):c==='gte'?last>=v:c==='lte'?last<=v:c==='gt'?last>v:c==='lt'?last<v:false;
   const lvAt=async(tf,from)=>{const ls=await series(sym,tf);const src=from==='next'?ls[ls.length-1]:ls[ls.length-2];return src?levelsFrom(src):null};
   let lvOk=true;
-  const act=lvPairs();
+  const act=S.pr;
   if(act.length){
-    const perLevel=[];
-    for(const k of Object.keys(S.lv)){const tfs=S.lv[k];if(!tfs.length)continue;const c=S.lc[k],res=[],hh=[];
-      for(const tf of tfs){const L=await lvAt(tf,c.from);const ok=!!L&&test(c.cond,L[k]);if(ok)hh.push({t:'lv',k,tf,v:L[k],touch:touch&&(c.cond==='xa'||c.cond==='xb'),src:pk,cond:c.cond,from:c.from});res.push(ok)}
-      const lok=c.multi==='all'?res.every(Boolean):res.some(Boolean);
-      if(lok)r.hits.push(...hh);
-      perLevel.push(lok)}
-    lvOk=S.comb==='any'?perLevel.some(Boolean):perLevel.every(Boolean)}
+    const res=[];
+    for(const q of act){const L=await lvAt(q.tf,q.from);const ok=!!L&&test(q.cond,L[q.k]);
+      if(ok)r.hits.push({t:'lv',k:q.k,tf:q.tf,v:L[q.k],touch:touch&&(q.cond==='xa'||q.cond==='xb'),src:pk,cond:q.cond,from:q.from});
+      res.push(ok)}
+    lvOk=S.comb==='any'?res.some(Boolean):res.every(Boolean)
+    if(!lvOk)r.hits=[]}
   r.ok=lvOk;
   if(lvOk&&act.length){
     const lv=[];
     for(const tf of ALLTF){
       let ls;try{ls=await series(sym,tf)}catch(e){continue}
       for(const k of ['L3','R3','S1','R1']){
-        const src=S.lc[k].from==='next'?ls[ls.length-1]:ls[ls.length-2];if(!src)continue;
+        const q=act.find(x=>x.k===k&&x.tf===tf)||act.find(x=>x.k===k),fr=q?q.from:'next';
+        const src=fr==='next'?ls[ls.length-1]:ls[ls.length-2];if(!src)continue;
         lv.push({k,tf,v:levelsFrom(src)[k],hit:r.hits.some(h=>h.t==='lv'&&h.k===k&&h.tf===tf)})}}
     r.map={bars:cs.slice(-14),cmp:cs[n-1].c,lv}}
   delete r._LV;
   return r}
 
 async function evalMA(sym){
-  const r={ok:false,hits:[]};
+  const r={ok:false,hits:[],vals:[]};
   const cs=await series(sym,S.mtf);
   if(cs.length<2)return r;
   const n=cs.length,mk=S.msrc,last=cs[n-1][mk],prev=cs[n-2][mk];
@@ -464,6 +496,7 @@ async function evalMA(sym){
     const ms=await series(sym,m.tf);
     const a=maValue(ms,m.type,m.n);
     if(a==null){maOk=false;continue}
+    r.vals.push({s:m.type.toUpperCase()+m.n+' '+LTFS[m.tf],full:m.type.toUpperCase()+' '+m.n+' '+TFN[m.tf],v:a,id:m.id});
     // Close = Latest Close timeframe chosen above; MA = the MA's own timeframe, type and period
     const mode=m.mode;
     const lb=cs[n-1],tch=S.mmode==='touch'&&(mode==='xa'||mode==='xb');
@@ -481,6 +514,7 @@ async function evalStock(st){
   const dly=await series(sym,'1D');
   if(dly.length<2){o.err='data';return o}
   o.price=dly[dly.length-1].c;o.chg=(o.price/dly[dly.length-2].c-1)*100;
+  if(BT.cutD){const raw=await base(sym,'d');if(raw.length&&raw[raw.length-1].t>dly[dly.length-1].t)o.since=(raw[raw.length-1].c/o.price-1)*100}
   await Promise.all(act.map(async k=>{
     if(k==='pivot')o.res.pivot=await evalPivot(sym);
     else if(k==='ma')o.res.ma=await evalMA(sym);
@@ -488,7 +522,7 @@ async function evalStock(st){
       o.res.s2={ok:rs.length>0&&(S.s2.c==='all'?rs.every(Boolean):rs.some(Boolean)),items}}
     else if(k==='ib')o.res.ib=await evalIB(sym);
     else if(k==='vol')o.res.vol=await evalVol(sym);
-    else if(k==='vcp'){const items=[],rs=[];for(const tf of S.vcpt.t){const b=tf==='1D'?dly:await series(sym,tf),x=vcpCheck(b,S.vcp,tf),ok=!!(x&&x.ok);rs.push(ok);if(ok)items.push({tf,v:x})}
+    else if(k==='vcp'){const items=[],rs=[];for(const tf of S.vcpt.t){const b=tf==='1D'?dly:await series(sym,tf),x=vcpCheck(b,S.vcp,tf),ok=!!(x&&x.ok);rs.push(ok);if(ok)items.push({tf,v:Object.assign(x,{cx:b.slice(-(x.bd+13))})})}
       o.res.vcp={ok:rs.length>0&&(S.vcpt.c==='all'?rs.every(Boolean):rs.some(Boolean)),items}}}));
   o.n=act.filter(k=>o.res[k]&&o.res[k].ok).length;
   o.ok=S.scomb==='all'?o.n===act.length:o.n>0;
@@ -556,7 +590,7 @@ const info=(key,title,html)=>`<div class="ui-info ${openUI.has(key)?'ui-open':''
 const tfShort=a=>a.length?a.map(t=>LTFS[t]).join(', '):'–';
 const MSYM={xa:'▲',xb:'▼',gte:'≥',lte:'≤'};
 function summ(k){
-  if(k==='pivot'){const a=Object.keys(LVN).filter(x=>S.lv[x].length).map(x=>`${x} ${tfShort(S.lv[x])} ${LSYM[S.lc[x].cond]}`);return a.length?a.join(' · '):'Tap to choose levels'}
+  if(k==='pivot')return S.pr.length?`${S.pr.length} rule${S.pr.length>1?'s':''}${S.pr.length>1?' · '+(S.comb==='all'?'AND':'OR'):''} · `+S.pr.slice(0,3).map(q=>`${q.k} ${LTFS[q.tf]} ${LSYM[q.cond]}`).join(', ')+(S.pr.length>3?'…':''):'Tap to add level rules';
   if(k==='ma'){const a=S.mas.filter(m=>m.mode!=='off').map(m=>`${maName(m)} ${MSYM[m.mode]}`);return a.length?a.join(' · '):'Tap to set MA conditions'}
   if(k==='s2')return S.s2.t.length?`${tfShort(S.s2.t)} · ${S.s2.c==='all'?'AND':'OR'}`:'Pick a timeframe';
   if(k==='ib'){const p=[];if(S.ib.f.length)p.push('Formed '+tfShort(S.ib.f));if(S.ib.b.length)p.push('Baby brk '+tfShort(S.ib.b));if(S.ib.m.length)p.push('Mother brk '+tfShort(S.ib.m));return p.length?p.join(' · '):'Pick a timeframe'}
@@ -571,21 +605,24 @@ ${fld('Condition',dd(`data-m="mode" data-id="${m.id}"`,MAOPT,m.mode))}
 <div class="ui-grid">${fld('Type',dd(`data-m="type" data-id="${m.id}"`,MATYPES,m.type))}${fld('Period (candles)',`<input type="number" inputmode="numeric" min="2" max="500" value="${m.n}" data-m="n" data-id="${m.id}">`)}</div>
 ${fld('MA chart timeframe',dd(`data-m="tf" data-id="${m.id}"`,MATF,m.tf))}
 <div class="ui-row2"><button class="ib" data-m="del" data-id="${m.id}">🗑 Remove this MA</button></div></div>`:''}</div>`}).join('')}
+const openPR=new Set();
 function levelBlocks(){
-  return Object.entries(LVN).map(([k,l])=>{const c=S.lc[k],key='lv-'+k,o=openUI.has(key),on=S.lv[k].length>0;
-    const sm=on?`${tfShort(S.lv[k])} · ${LCN[c.cond].split(' ')[0]==='≥'||['≥','≤','>','<'].includes(LCN[c.cond][0])?LSYM[c.cond]:LCN[c.cond]} · ${c.from==='next'?'Next':'Current'}`:'Off';
-    return `<div class="ui-sub ${on?'on':''} ${o?'ui-open':''}"><div class="ui-ah" data-tg="${key}"><span class="ui-dot" style="background:${LVCOL[k]}"></span><b>${l}<small>${sm}</small></b><span class="ui-chev">▾</span></div>${o?`<div class="ui-ab">
-${fld('Timeframes (tap one or more)',`<div class="chips">${LTF.map(([v,n])=>`<button class="chip lv sm ${S.lv[k].includes(v)?'on':''}" data-g="lv" data-l="${k}" data-v="${v}">${n}</button>`).join('')}</div>`)}
-${fld('Condition',dd(`data-g="lcf" data-l="${k}" data-f="cond"`,LCOND.map(v=>[v,LCN[v]]),c.cond))}
-<div class="ui-grid">${fld('Level from',dd(`data-g="lcf" data-l="${k}" data-f="from"`,[['next','Next period'],['cur','Current period']],c.from))}${fld('Multiple timeframes',dd(`data-g="lcf" data-l="${k}" data-f="multi"`,ANYALL,c.multi))}</div></div>`:''}</div>`}).join('')}
+  return S.pr.map(q=>{const o=openPR.has(q.id);
+    return `<div class="ui-sub on ${o?'ui-open':''}"><div class="ui-ah" data-pr="tog" data-id="${q.id}"><span class="ui-dot" style="background:${LVCOL[q.k]}"></span><b>${LVN[q.k]} · ${(LTF.find(x=>x[0]===q.tf)||[0,q.tf])[1]}<small>${(q.cond==='xa'?'▲ ':q.cond==='xb'?'▼ ':'')+LCN[q.cond]} · ${q.from==='next'?'Next':'Current'} period</small></b><span class="ui-chev">▾</span></div>${o?`<div class="ui-ab">
+<div class="ui-grid">${fld('Level',dd(`data-pr="k" data-id="${q.id}"`,Object.entries(LVN),q.k))}${fld('Timeframe',dd(`data-pr="tf" data-id="${q.id}"`,LTF,q.tf))}</div>
+${fld('Condition',dd(`data-pr="cond" data-id="${q.id}"`,LCOND.map(v=>[v,LCN[v]]),q.cond))}
+${fld('Level from',dd(`data-pr="from" data-id="${q.id}"`,[['next','Next period'],['cur','Current period']],q.from))}
+<div class="ui-row2"><button class="ib" data-pr="del" data-id="${q.id}">🗑 Remove this rule</button></div></div>`:''}</div>`}).join('')}
 function scanBody(k){
   if(k==='pivot')return `
 ${fld('Latest Close timeframe',dd('data-g="ctf"',CTF,S.ctf))}
 <div class="ui-grid">${fld('Match when',dd('data-g="pmode"',[['cross','Crossed'],['touch','Touching level']],S.pmode))}${fld('Price used',dd('data-g="psrc"',SRCK.map(x=>[x,SRCN[x]]),S.psrc,S.pmode==='touch'?'dim':''))}</div>
 <div class="note">${S.pmode==='touch'?'Touching: shows the stock while the latest candle (Low ≤ level ≤ High) is trading through the level. Applies to Crossed Above / Below only; ≥ ≤ > < work as normal. The price option does not apply to touching.':'Crossed: the previous candle was on one side of the level and the latest candle is on the other side, using the price chosen (Close by default).'}</div>
-<div class="ui-lab" style="margin-top:12px">LEVELS · tap a level to set its timeframes and rules</div>
+<div class="ui-lab" style="margin-top:12px">LEVEL RULES · the same level can be added many times with different timeframes</div>
 ${levelBlocks()}
-${fld('Between the levels (when more than one level has a timeframe)',dd('data-g="comb"',ANYALL,S.comb))}`;
+<div class="ui-row2"><button class="ib" data-pr="add">➕ Add level rule</button></div>
+${fld('Between the rules',dd('data-g="comb"',[['any','Any rule matches (OR)'],['all','All rules must match (AND)']],S.comb))}
+${info('i-pv','Example','Rule 1: Camarilla L3 · Yearly · ≥ · Next period. Rule 2: Camarilla L3 · Monthly · Crossed Above · Next period. Rule 3: Pivot R1 · Daily · Crossed Above. Rule 4: Camarilla R3 · Weekly · Crossed Above. Set "Between the rules" to AND to require every rule.')}`;
   if(k==='ma')return `
 ${fld('Latest Close timeframe',dd('data-g="mtf"',CTF,S.mtf))}
 <div class="ui-grid">${fld('Match when',dd('data-g="mmode"',[['cross','Crossed'],['touch','Touching MA']],S.mmode))}${fld('Price used',dd('data-g="msrc"',SRCK.map(x=>[x,SRCN[x]]),S.msrc))}</div>
@@ -618,22 +655,25 @@ ${fld('Candle colour',dd('data-g="vgreen"',[[0,'Any'],[1,'Green only (close > op
 ${info('i-vol','How Volume Spike works','Latest candle volume ÷ average volume of the previous N candles (SMA, the latest candle is not included). For a candle that is still forming (15 min, 1 hour, today\'s Daily) the volume so far is counted, so a spike may appear later in the candle.')}`;
   return ''}
 function drawControls(){drawPresets();
-  const warn=S.scans.includes('pivot')&&!anyLv()?'Pivot Scan: pick at least one level timeframe.':S.scans.includes('ma')&&!anyMA()?'MA Scan: set a condition on at least one MA.':S.scans.includes('ib')&&!(S.ib.f.length||S.ib.b.length||S.ib.m.length)?'Inside Bar: pick at least one timeframe in step 1, 2 or 3.':S.scans.includes('s2')&&!S.s2.t.length?'Stage 2: pick at least one timeframe.':S.scans.includes('vcp')&&!S.vcpt.t.length?'Stage 2 VCP: pick at least one timeframe.':'';
+  const warn=S.scans.includes('pivot')&&!anyLv()?'Pivot Scan: add at least one level rule.':S.scans.includes('ma')&&!anyMA()?'MA Scan: set a condition on at least one MA.':S.scans.includes('ib')&&!(S.ib.f.length||S.ib.b.length||S.ib.m.length)?'Inside Bar: pick at least one timeframe in step 1, 2 or 3.':S.scans.includes('s2')&&!S.s2.t.length?'Stage 2: pick at least one timeframe.':S.scans.includes('vcp')&&!S.vcpt.t.length?'Stage 2 VCP: pick at least one timeframe.':'';
   const tip=S.scans.length>1?(S.scomb==='all'?'Showing only stocks that match ALL selected scans.':'Showing stocks that match ANY selected scan. Stocks matching several scans are marked ★ and listed first.'):'';
   $('#builder').innerHTML=`
 <div class="ui-card ui-top"><div class="ui-body">
 <div class="ui-grid">${fld('Universe',dd('data-g="uni"',UNI,S.uni))}${fld('Results view',dd('data-g="view"',[['sector','Sector-wise'],['list','List']],S.view))}</div>
 ${fld('When more than one scan is switched on',dd('data-g="scomb"',[['any','Any scan matches (OR)'],['all','All scans must match (AND)']],S.scomb))}
 ${tip?`<div class="note">${tip}</div>`:''}
+<div class="ui-lab" style="margin-top:14px">⏪ BACKTEST (optional)</div>
+<div class="ui-grid"><div class="ui-fld"><div class="ui-lab">Date</div><input type="date" data-bt="d" value="${BT.d}" max="${new Date(Date.now()+19800000).toISOString().slice(0,10)}"></div>
+<div class="ui-fld"><div class="ui-lab">Time (1 min–1 hour only)</div><input type="time" data-bt="t" value="${BT.t}" ${BT.d?'':'disabled'}></div></div>
+${BT.d?`<div class="ui-row2"><button class="ib" data-bt="clear">✖ Clear backtest (back to live)</button></div>`:''}
+<div class="note">${BT.d?'Showing what the scan would have shown at the close of that day. Time is needed only for 1 min–1 hour candles (blank = day close). Intraday history is limited by Yahoo: 1 min ≈ 7 days, 5/15/30 min ≈ 60 days, 1 hour ≈ 2 years; older dates show errors. Stock list is today\'s list. Backtest is not saved: reopening the app returns to live.':'Leave empty for live. Pick a past date to see which stocks matched on that day. Daily/Weekly/Monthly scans need only the date.'}</div>
 </div></div>
 ${warn?`<div class="ui-warn">⚠ ${warn}</div>`:''}
 `+SCANS.map(([k,l])=>{const on=S.scans.includes(k),o=openUI.has('c-'+k);
   return `<div class="ui-card ${on?'on':''} ${o?'ui-open':''}"><div class="ui-head" data-tg="c-${k}"><div class="ui-ico">${SICON[k]}</div><div class="ui-tt"><b>${l}</b><small>${on?summ(k):'Off · tap the switch to use this scan'}</small></div><button class="ui-sw ${on?'on':''}" data-g="scan" data-v="${k}" aria-label="Switch ${l} on or off"></button><span class="ui-chev">▾</span></div>${o?`<div class="ui-body">${scanBody(k)}</div>`:''}</div>`}).join('');
   $('#worker').value=S.worker||'';$('#auto').value=S.auto||'0'}
 function applyG(g,v,b){
-  if(g==='lv'){const a=S.lv[b.dataset.l],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
-  else if(g==='lcf')S.lc[b.dataset.l][b.dataset.f]=v;
-  else if(g==='scan'){const i=S.scans.indexOf(v);if(i<0){S.scans.push(v);openUI.add('c-'+v)}else S.scans.splice(i,1)}
+  if(g==='scan'){const i=S.scans.indexOf(v);if(i<0){S.scans.push(v);openUI.add('c-'+v)}else S.scans.splice(i,1)}
   else if(g==='ibf'||g==='ibb'||g==='ibm'){const a=S.ib[g==='ibf'?'f':g==='ibb'?'b':'m'],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
   else if(g==='s2t'||g==='vcpt'){const a=S[g==='s2t'?'s2':'vcpt'].t,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
   else if(g==='s2c')S.s2.c=v;
@@ -648,6 +688,13 @@ function applyG(g,v,b){
   fixS();save();drawControls();g==='view'?render():queueScan()}
 let qt;const queueScan=()=>{clearTimeout(qt);qt=setTimeout(scan,250)};
 document.addEventListener('click',e=>{
+  const pr=e.target.closest('[data-pr]');
+  if(pr&&pr.tagName!=='SELECT'){const a=pr.dataset.pr,id=pr.dataset.id,q=S.pr.find(x=>x.id===id);
+    if(a==='add'){const nid='r'+Date.now().toString(36);const l=S.pr[S.pr.length-1];S.pr.push({id:nid,k:l?l.k:'L3',tf:'1M',cond:'xa',from:'next'});openPR.add(nid);save();drawControls();queueScan();return}
+    if(a==='tog'){openPR.has(id)?openPR.delete(id):openPR.add(id);drawControls();return}
+    if(a==='del'&&q){S.pr=S.pr.filter(x=>x!==q);openPR.delete(id);save();drawControls();queueScan();return}
+    return}
+  const cb=e.target.closest('[data-bt="clear"]');if(cb){setBT('','');drawControls();queueScan();return}
   const mb=e.target.closest('[data-m]');
   if(mb){const id=mb.dataset.id,a=mb.dataset.m,m=S.mas.find(x=>x.id===id);
     if(a==='add'){const nid='m'+Date.now().toString(36);S.mas.push({id:nid,type:'sma',n:20,tf:'1D',mode:'off'});openMA.add(nid);save();drawControls();return}
@@ -674,6 +721,8 @@ document.addEventListener('click',e=>{
   if(t&&t.dataset.tool==='all'){const secs=new Set([...document.querySelectorAll('[data-sec]')].map(x=>x.dataset.sec));const allOpen=[...secs].every(x=>openSec.has(x));secs.forEach(x=>allOpen?openSec.delete(x):openSec.add(x));render()}
 });
 document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset&&t.dataset.pr&&t.tagName==='SELECT'){const q=S.pr.find(x=>x.id===t.dataset.id);if(q){q[t.dataset.pr]=t.value;save();drawControls();queueScan()}return}
+  if(t.dataset&&t.dataset.bt){if(t.dataset.bt==='d')setBT(t.value,BT.t);else setBT(BT.d,t.value);drawControls();queueScan();return}
   if(t.tagName==='SELECT'&&t.dataset.g){applyG(t.dataset.g,t.value,t);return}
   if(t.dataset.vv){S.vol[t.dataset.vv]=+t.value;fixS();save();drawControls();queueScan();return}
   if(t.dataset.vp){S.vcp[t.dataset.vp]=+t.value;fixS();save();drawControls();queueScan();return}
@@ -693,7 +742,7 @@ $('#gear').onclick=()=>$('#set').classList.toggle('show');
 $('#worker').onchange=e=>{S.worker=e.target.value;save()};
 $('#auto').onchange=e=>{S.auto=e.target.value;save();setAuto()};
 $('#reload').onclick=async()=>{await loadUniverse(true);queueScan()};
-let at;function setAuto(){clearInterval(at);const m=+S.auto;if(m)at=setInterval(()=>{if(!document.hidden)scan()},m*6e4)}
+let at;function setAuto(){clearInterval(at);const m=+S.auto;if(m)at=setInterval(()=>{if(!document.hidden&&!BT.cutD)scan()},m*6e4)}
 
 // ---------- scan & render ----------
 let scanId=0,results=new Map(),prog={done:0,total:0,err:0},rt;
@@ -709,14 +758,16 @@ async function scan(){
     prog.done++;sched()}};
   await Promise.all(Array.from({length:N},run));
   if(id===scanId){prog.t=new Date();render()}}
-function miniChart(ib){
-  const bars=ib.ctx,N=bars.length,W=320,H=170,L=8,R=104,T=16,B=12;
+function miniChart(ib,cp){
+  let bars=ib.ctx,mi0=ib.mi;
+  if(cp){const st=Math.max(0,mi0-1);bars=bars.slice(st);mi0-=st}
+  const N=bars.length,W=cp?172:320,H=cp?118:170,L=cp?4:8,R=cp?56:104,T=cp?14:16,B=cp?8:12;
   let hi=Math.max(...bars.map(x=>x.h)),lo=Math.min(...bars.map(x=>x.l));
   const pad=(hi-lo)*.1||1;hi+=pad;lo-=pad;
   const y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
   const cw=(W-L-R)/N,bw=Math.max(3,Math.min(18,cw*.62)),X=j=>L+cw*j+cw/2;
-  const m=ib.m,cmp=ib.cmp,mi=ib.mi,xr=W-R+4;
-  let s=`<svg class="mini" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inside bar mini chart">`;
+  const m=ib.m,cmp=ib.cmp,mi=mi0,xr=W-R+4;
+  let s=`<svg class="mini${cp?' cp':''}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inside bar mini chart">`;
   s+=`<rect class="hm" x="${X(mi)-cw/2}" y="${T-6}" width="${cw}" height="${H-T-B+10}" rx="3"/>`;
   s+=`<rect class="hb" x="${X(mi+1)-cw/2}" y="${T-6}" width="${cw*ib.babies}" height="${H-T-B+10}" rx="3"/>`;
   s+=`<line class="lnb" x1="${L}" x2="${xr}" y1="${y(m.h)}" y2="${y(m.h)}"/>`;
@@ -728,10 +779,54 @@ function miniChart(ib){
   s+=`<circle class="dc" cx="${X(N-1)}" cy="${y(cmp)}" r="2.8"/>`;
   s+=`<text class="tm" x="${X(mi)}" y="10" text-anchor="middle">M</text>`;
   for(let j=mi+1;j<=mi+ib.babies;j++)s+=`<text class="tm" x="${X(j)}" y="10" text-anchor="middle">B</text>`;
-  const lab=[...(ib.trig?[{y:y(ib.trig),t:(ib.mb?'M.HIGH ':'BREAK ')+fmt(ib.trig),c:'tb'}]:[]),...(ib.mb?[]:[{y:y(m.h),t:(ib.trig?'M.HIGH ':'BUY ')+fmt(m.h),c:ib.trig?'tl':'tb'}]),{y:y(cmp),t:'CMP '+fmt(cmp),c:'tc'},{y:y(m.l),t:'LOW '+fmt(m.l),c:'tl'}].sort((a,b)=>a.y-b.y);
-  for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+12)lab[k].y=lab[k-1].y+12;
+  const pf=(a,b)=>cp?'':a+b;
+  const lab=[...(ib.trig?[{y:y(ib.trig),t:pf(ib.mb?'M.HIGH ':'BREAK ','')+fmt(ib.trig),c:'tb'}]:[]),...(ib.mb?[]:[{y:y(m.h),t:pf(ib.trig?'M.HIGH ':'BUY ','')+fmt(m.h),c:(ib.trig&&!cp)?'tl':'tb'}]),{y:y(cmp),t:pf('CMP ','')+fmt(cmp),c:'tc'},{y:y(m.l),t:pf('LOW ','')+fmt(m.l),c:'tl'}].sort((a,b)=>a.y-b.y);
+  for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+(cp?10:12))lab[k].y=lab[k-1].y+(cp?10:12);
   lab.forEach(o=>s+=`<text class="${o.c}" x="${W-R+10}" y="${o.y+3.5}">${o.t}</text>`);
   return s+'</svg>'}
+const TFL=Object.fromEntries(LTF);
+function ibExt(R){const ma=[],pv=[],leg=[];
+  if(R.ma&&R.ma.vals)for(const v of R.ma.vals){ma.push({t:v.s,v:v.v,hit:R.ma.hits.some(h=>h.k===v.id)});leg.push(`<b style="color:#a78bfa">${v.s}</b> = ${v.full} (purple line)`)}
+  if(R.pivot&&R.pivot.map){const seen=new Set();for(const q of S.pr){const key=q.k+q.tf;if(seen.has(key))continue;seen.add(key);
+    const e=R.pivot.map.lv.find(l=>l.k===q.k&&l.tf===q.tf);if(!e)continue;
+    pv.push({t:LTFS[q.tf]+' '+q.k,v:e.v,hit:e.hit,k:q.k});leg.push(`<b style="color:${LVCOL[q.k]}">${LTFS[q.tf]} ${q.k}</b> = ${TFL[q.tf]} ${LVN[q.k]} (${q.from==='next'?'next':'current'} period)`)}}
+  return{ma,pv,legend:leg.length?'Other lines: '+leg.join(' · '):''}}
+function ibOne(items,ext){ext=ext||{ma:[],pv:[]};
+  const RK={'1M':0,'1W':1,'1D':2},P={'1M':'M','1W':'W','1D':'D'},NM={'1M':'Month','1W':'Week','1D':'Day'};
+  const E=items.filter((it,i,a)=>a.findIndex(x=>x.tf===it.tf)===i).sort((a,b)=>RK[a.tf]-RK[b.tf]).map(it=>{const ib=it.ib,bb=ib.ctx.slice(ib.mi+1,ib.mi+1+ib.babies),bl=bb[bb.length-1]||ib.m;
+    return{tf:it.tf,p:P[it.tf],m:ib.m,b:bl,bh:ib.trig&&!ib.mb?ib.trig:Math.max(...bb.map(x=>x.h)),cmp:ib.cmp}});
+  const cmp=E[0].cmp,lines=[],xl=[...ext.ma.map(o=>({...o,c:'ma'})),...ext.pv.map(o=>({...o,c:'pv'}))];
+  E.forEach((e,g)=>{lines.push({v:e.m.h,t:e.p+'M H',c:'h',g,e},{v:e.m.l,t:e.p+'M L',c:'l',g,e},{v:e.bh,t:e.p+'B H',c:'b',g,e})});
+  const nl=lines.length+xl.length+1,W=340,R=112,H=Math.max(200,34+nl*12.5),T=12,B=16,xr=W-R,GW=46;
+  let hi=cmp,lo=cmp;xl.forEach(l=>{hi=Math.max(hi,l.v);lo=Math.min(lo,l.v)});E.forEach(e=>{hi=Math.max(hi,e.m.h,e.b.h,e.bh);lo=Math.min(lo,e.m.l,e.b.l)});
+  const pad=(hi-lo)*.08||1;hi+=pad;lo-=pad;
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B),gx=g=>6+g*GW;
+  let s=`<svg class="mini ibone" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inside bar combined chart">`;
+  const cdl=(b,x)=>{const c=b.c>=b.o?'cu':'cd',yt=y(Math.max(b.o,b.c)),yb=y(Math.min(b.o,b.c));return `<line class="${c}" x1="${x}" x2="${x}" y1="${y(b.h)}" y2="${y(b.l)}"/><rect class="${c}" x="${x-5}" y="${yt}" width="10" height="${Math.max(1.5,yb-yt)}"/>`};
+  E.forEach((e,g)=>{const x=gx(g);
+    s+=`<rect class="hm" x="${x}" y="${T-4}" width="17" height="${H-T-B+6}" rx="3"/><rect class="hb" x="${x+21}" y="${T-4}" width="17" height="${H-T-B+6}" rx="3"/>`});
+  lines.forEach(l=>{const x=gx(l.g),up=l.c!=='l'&&cmp>=l.v,cls=l.c==='l'?'lnl':'lnb';
+    s+=`<line class="${cls}${up?' lnx':''}" x1="${x}" x2="${xr}" y1="${y(l.v)}" y2="${y(l.v)}"${l.c==='b'?' stroke-dasharray="2 3"':''}/>`;l.up=up});
+  xl.forEach(l=>{s+=`<line class="${l.c==='ma'?'lma':'lpv'}${l.hit?' lnx':''}" stroke="${l.c==='ma'?'#a78bfa':LVCOL[l.k]}" x1="${gx(0)}" x2="${xr}" y1="${y(l.v)}" y2="${y(l.v)}"/>`});
+  s+=`<line class="lnc" x1="${gx(0)}" x2="${xr}" y1="${y(cmp)}" y2="${y(cmp)}"/>`;
+  E.forEach((e,g)=>{const x=gx(g);s+=cdl(e.m,x+8.5)+cdl(e.b,x+29.5);
+    s+=`<text class="tm" x="${x+8.5}" y="${H-4}" text-anchor="middle">${e.p}M</text><text class="tm" x="${x+29.5}" y="${H-4}" text-anchor="middle">${e.p}B</text>`});
+  s+=`<circle class="dc" cx="${xr}" cy="${y(cmp)}" r="3.2"/>`;
+  const lab=[...lines.map(l=>({y:y(l.v),t:`${fmt(l.v)} ${l.t}${l.up?' ✔':''}`,c:l.c==='l'?'tl':'tb'})),...xl.map(l=>({y:y(l.v),t:`${fmt(l.v)} ${l.t}${l.hit?' ✔':''}`,c:'tx',f:l.c==='ma'?'#a78bfa':LVCOL[l.k]})),{y:y(cmp),t:`${fmt(cmp)} CMP`,c:'tc'}].sort((a,b)=>a.y-b.y);
+  for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+12)lab[k].y=lab[k-1].y+12;
+  lab.forEach(o=>s+=`<text class="${o.c}" ${o.f?`fill="${o.f}" `:''}x="${xr+8}" y="${o.y+3.5}">${o.t}</text>`);
+  return s+'</svg>'}
+function vcpBox(items){
+  return items.map(it=>{const v=it.v,b=v.cx;if(!b||b.length<3)return '';
+    const W=340,H=130,T=14,B=16,L=6,R=70,N=b.length,bn=Math.min(N,v.bd+1),k0=N-bn;
+    let hi=Math.max(...b.map(x=>x.h)),lo=Math.min(...b.map(x=>x.l));const pad=(hi-lo)*.08||1;hi+=pad;lo-=pad;
+    const y=q=>T+(hi-q)/(hi-lo)*(H-T-B),cw=(W-L-R)/N,X=j=>L+cw*j+cw/2,bw=Math.max(3,Math.min(12,cw*.6));
+    const bh=Math.max(...b.slice(k0).map(x=>x.h)),bl=Math.min(...b.slice(k0).map(x=>x.l));
+    let g=`<svg class="mini" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VCP base">`;
+    g+=`<rect class="vbox" x="${L+cw*k0}" y="${y(bh)-3}" width="${cw*bn}" height="${y(bl)-y(bh)+6}" rx="4"/>`;
+    b.forEach((c,j)=>{const cls=c.c>=c.o?'cu':'cd',x=X(j);g+=`<line class="${cls}" x1="${x}" x2="${x}" y1="${y(c.h)}" y2="${y(c.l)}"/><rect class="${cls}" x="${x-bw/2}" y="${y(Math.max(c.o,c.c))}" width="${bw}" height="${Math.max(1.5,Math.abs(y(c.o)-y(c.c)))}"/>`});
+    g+=`<text class="tb" x="${W-R+6}" y="${y(bh)+3.5}">${fmt(bh)}</text><text class="tl" x="${W-R+6}" y="${y(bl)+3.5}">${fmt(bl)}</text><text class="tc" x="${W-R+6}" y="${y(b[N-1].c)+3.5}">${fmt(b[N-1].c)}</text><text class="tm" x="${L+cw*k0}" y="${H-4}">VCP BASE</text>`;
+    return `<div class="note"><b>Stage 2 VCP · ${TFN[it.tf]}</b> · box = flag / base (${v.bd} candles) · depth ${v.depth.toFixed(1)}% · flag #${v.flag}</div>${g}</svg>`}).join('')}
 function pivotMap(m){
   const W=340,H=270,T=14,B=10,x0=86,LEN={'1D':24,'1W':48,'1M':72,'1Q':96,'6M':120,'1Y':144},cmp=m.cmp;
   let hi=Math.max(cmp,...m.lv.map(l=>l.v)),lo=Math.min(cmp,...m.lv.map(l=>l.v));
@@ -748,7 +843,7 @@ function pivotMap(m){
   const lab=m.lv.map(l=>({y:y(l.v),x:x0+LEN[l.tf]+5,t:`${LTFS[l.tf]} ${fmt(l.v)}`,f:LVCOL[l.k],b:l.hit})).sort((a,b)=>a.y-b.y);
   for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+9.5)lab[k].y=lab[k-1].y+9.5;
   lab.forEach(o=>s+=`<rect x="${o.x-1}" y="${o.y-6}" width="${o.t.length*5.6+3}" height="9.5" rx="2" fill="#0e1529" opacity=".85"/><text x="${o.x}" y="${o.y+2}" fill="${o.f}" ${o.b?'font-weight="700"':''}>${o.t}</text>`);
-  return s+`</svg><div class="note"><b style="color:${LVCOL.L3}">Camarilla L3</b> · <b style="color:${LVCOL.R3}">Camarilla R3</b> · <b style="color:${LVCOL.S1}">Pivot S1</b> · <b style="color:${LVCOL.R1}">Pivot R1</b> · line length short→long = D, W, M, Q, H, Y · blue dot = current price · dotted line + dot = level near the current price · thick = matched · ${(()=>{const f=[...new Set(Object.values(S.lc).map(c=>c.from))];return f.length===1?(f[0]==='next'?'Next':'Current')+' period':'Next / Current period as set per level'})()}</div>`}
+  return s+`</svg><div class="note"><b style="color:${LVCOL.L3}">Camarilla L3</b> · <b style="color:${LVCOL.R3}">Camarilla R3</b> · <b style="color:${LVCOL.S1}">Pivot S1</b> · <b style="color:${LVCOL.R1}">Pivot R1</b> · line length short→long = D, W, M, Q, H, Y · blue dot = current price · dotted line + dot = level near the current price · thick = matched · ${(()=>{const f=[...new Set(S.pr.map(c=>c.from))];return f.length===1?(f[0]==='next'?'Next':'Current')+' period':'Next / Current period as set per level'})()}</div>`}
 function pivotBadges(p){
   return p.hits.map(h=>h.t==='lv'
     ?`<span class="b ${h.touch||!['xb','lte','lt'].includes(h.cond)?'':'d'}">${h.touch?'◆ Touching':(h.src&&h.src!=='c'?SRCN[h.src]+' ':'')+LSYM[h.cond]} ${LTFS[h.tf]} ${h.from==='next'?'Next':'Cur'} ${LVN[h.k]} <i>${fmt(h.v)}</i></span>`
@@ -758,20 +853,23 @@ function row(r){
   const tags=act.filter(k=>R[k]&&R[k].ok).map(k=>`<span class="tg">${SCN[k]}</span>`).join('');
   const star=act.length>1&&r.n>=2?`<span class="tg st">★ ${r.n}/${act.length} confirmations</span>`:'';
   let bs='',x='';
-  if(R.pivot&&R.pivot.ok){bs+=pivotBadges(R.pivot);if(R.pivot.map)x+=pivotMap(R.pivot.map)}
+  if(R.pivot&&R.pivot.ok){bs+=pivotBadges(R.pivot);if(R.pivot.map&&!(R.ib&&R.ib.ok))x+=pivotMap(R.pivot.map)}
   if(R.ma&&R.ma.ok)bs+=pivotBadges(R.ma);
   if(R.s2&&R.s2.ok)for(const it of R.s2.items){const s=it.s2;bs+=`<span class="b">Stage 2 · ${TFN[it.tf]}</span><span class="b m">52W High ${pct(s.fromHi)}</span><span class="b m">52W Low ${pct(s.aboveLo)}</span><span class="b m">SMA ${s.per.join('/')} <i>${fmt(s.s50)} / ${fmt(s.s150)} / ${fmt(s.s200)}</i></span>`}
   if(R.vol&&R.vol.ok){const q=R.vol.vol;bs+=`<span class="b">Volume ${q.ratio.toFixed(1)}× avg(${q.n})</span><span class="b m">Vol <i>${fvol(q.v)}</i> vs avg <i>${fvol(q.avg)}</i></span><span class="b ${q.green?'':'d'}">${q.green?'Green':'Red'} candle · ${(CTF.find(x=>x[0]===S.vtf)||[0,S.vtf])[1]}</span>`}
   if(R.vcp&&R.vcp.ok)for(const it of R.vcp.items){const v=it.v,u=it.tf==='1D'?'d':it.tf==='1W'?'w':'m';bs+=`<span class="b">Stage 2 VCP · ${TFN[it.tf]}</span><span class="b">Rules ${v.pass}/8</span><span class="b m">Pole +${v.pole.toFixed(0)}%</span><span class="b m">Base ${v.bd}${u} · depth ${v.depth.toFixed(1)}%</span><span class="b m">Flag #${v.flag}</span>`+v.R.filter(q=>!q[1]).map(q=>`<span class="b d">✘ ${q[0]}</span>`).join('')}
+  const ibi=[];
   if(R.ib&&R.ib.ok)for(const it of R.ib.items){const ib=it.ib,tn=TFN[it.tf];
     bs+=it.role==='mbreak'
       ?`<span class="b">Mother High Breakout · ${tn}</span><span class="b">Price above Mother High <i>${fmt(ib.m.h)}</i></span><span class="b d">Mother Low <i>${fmt(ib.m.l)}</i></span>`
       :it.role==='breakout'
       ?`<span class="b">Inside Bar Breakout · ${tn}</span><span class="b">Price above baby high <i>${fmt(ib.trig)}</i></span><span class="b m">Mother High <i>${fmt(ib.m.h)}</i></span><span class="b d">Mother Low <i>${fmt(ib.m.l)}</i></span>`
       :`<span class="b">Inside Bar Formed · ${tn}${ib.babies>1?' · '+ib.babies+' babies':''}</span><span class="b">BUY above Mother High <i>${fmt(ib.m.h)}</i></span><span class="b d">Mother Low <i>${fmt(ib.m.l)}</i></span>`;
-    x+=`<div class="note"><b>${it.role==='mbreak'?'Mother High Breakout':it.role==='breakout'?'Baby Breakout':'Formed'} · ${tn}</b></div>`+miniChart(ib)+'<div class="note">M = Mother candle · B = Baby (inside) candle · dashed green = buy line / baby high · dashed red = Mother Low · blue = current price</div>'}
+    ibi.push(it)}
+  if(ibi.length){const ext=ibExt(R);x+=`<div class="ibg1">${ibOne(ibi,ext)}</div><div class="note">MM / WM / DM = Monthly / Weekly / Daily Mother candle (orange) · MB / WB / DB = Baby candle (blue) · H = High, L = Low · ✔ = price is above that level (or the rule matched) · dotted = baby high · blue line = current price (CMP)</div>${ext.legend?`<div class="note">${ext.legend}</div>`:''}`}
+  if(R.vcp&&R.vcp.ok)x+=vcpBox(R.vcp.items);
   bs+=R.ib&&R.ib.ok?`<span class="b m">CMP <i>${fmt(R.ib.items[0].ib.cmp)}</i></span>`:'';
-  return `<div class="r"><div class="rl"><a href="https://in.tradingview.com/chart/?symbol=NSE:${encodeURIComponent(r.st.s)}" target="_blank" rel="noopener">${esc(r.st.s)}</a><small>${esc(r.st.n)}</small><div class="bs">${tags}${star}</div><div class="bs">${bs}</div></div><div class="pr"><b>${fmt(r.price)}</b><small class="${c}">${r.chg>=0?'+':''}${r.chg.toFixed(2)}%</small></div>${x?`<div class="rx">${x}</div>`:''}</div>`}
+  return `<div class="r"><div class="rl"><a href="https://in.tradingview.com/chart/?symbol=NSE:${encodeURIComponent(r.st.s)}" target="_blank" rel="noopener">${esc(r.st.s)}</a><small>${esc(r.st.n)}</small><div class="bs">${tags}${star}</div><div class="bs">${bs}</div></div><div class="pr"><b>${fmt(r.price)}</b><small class="${c}">${r.chg>=0?'+':''}${r.chg.toFixed(2)}%</small>${r.since!=null?`<small class="${r.since>=0?'up':'dn'}">Since: ${r.since>=0?'+':''}${r.since.toFixed(1)}%</small>`:''}</div>${x?`<div class="rx">${x}</div>`:''}</div>`}
 const byRank=(a,b)=>b.n-a.n||b.chg-a.chg;
 function render(){
   const list=universe(),act=activeScans(),all=[...results.values()],hit=all.filter(r=>r.ok);
@@ -779,7 +877,7 @@ function render(){
   if(!act.length){
     $('#status').innerHTML='<span>Select a scan and its conditions above</span>';$('#counts').innerHTML='';$('#tools').innerHTML='';
     $('#res').innerHTML='<div class="msg">Results appear instantly once you select a condition.</div>';return}
-  $('#status').innerHTML=`<span>Scanned ${prog.done}/${prog.total} · Errors ${prog.err}${prog.t?' · '+prog.t.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):''}</span><span><b class="up">${hit.length} matched</b></span>`;
+  $('#status').innerHTML=(BT.cutD?`<span class="btb">⏪ BACKTEST · as of ${BT.d.split('-').reverse().join('-')}${BT.t?' '+BT.t:' (day close)'} · "Since" = change from then to the latest close</span>`:'')+`<span>Scanned ${prog.done}/${prog.total} · Errors ${prog.err}${prog.t?' · '+prog.t.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):''}</span><span><b class="up">${hit.length} matched</b></span>`;
   $('#counts').innerHTML=act.map(k=>`<span class="cn">${SCN[k]} <b>${all.filter(r=>r.res&&r.res[k]&&r.res[k].ok).length}</b></span>`).join('')+(act.length>1?`<span class="cn st">★ All ${act.length} scans <b>${all.filter(r=>r.n===act.length).length}</b></span>`:'');
   $('#tools').innerHTML=hit.length?`<button class="ib" data-tool="copy">📋 Copy TradingView list</button>`+(S.view==='sector'?`<button class="ib" data-tool="all">⇅ Expand / collapse all</button>`:''):'';
   if(S.view==='list'){
