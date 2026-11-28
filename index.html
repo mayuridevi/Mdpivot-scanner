@@ -188,7 +188,7 @@ h1{font-size:17px;letter-spacing:.2px}
 <script>
 const $=s=>document.querySelector(s);
 const cl=(x,a,b,d)=>{x=+x;return isFinite(x)?Math.min(b,Math.max(a,x)):d};
-const LVN={L3:'Camarilla L3',R3:'Camarilla R3',S1:'Pivot S1',R1:'Pivot R1'};
+const LVN={L3:'Camarilla L3',R3:'Camarilla R3',S1:'Pivot S1',R1:'Pivot R1',PP:'Pivot Point'};
 const SCANS=[['pivot','Pivot Scan'],['ma','MA Scan'],['s2','Stage 2'],['ib','Inside Bar'],['vcp','Stage 2 VCP'],['vol','Volume Spike']];
 const SCN=Object.fromEntries(SCANS);
 const UNI=[['nifty50','Nifty 50'],['nifty200','Nifty 200'],['nifty500','Nifty 500'],['midcap250','Midcap 250'],['smallcap250','Smallcap 250'],['fno','F&O'],['all','All NSE']];
@@ -200,7 +200,7 @@ const LCN={xa:'Crossed Above',xb:'Crossed Below',gte:'≥ Greater than or equal'
 const LSYM={xa:'▲',xb:'▼',gte:'≥',lte:'≤',gt:'>',lt:'<'};
 const SRCK=['c','h','l','o'],SRCN={c:'Close',h:'High',l:'Low',o:'Open'};
 const ALLTF=['1D','1W','1M','1Q','6M','1Y'];
-const LVCOL={L3:'#5cc8ff',R3:'#ff7eb8',S1:'#86efac',R1:'#fb923c'};
+const LVCOL={L3:'#5cc8ff',R3:'#ff7eb8',S1:'#86efac',R1:'#fb923c',PP:'#e5e7eb'};
 const TFDASH={'1D':'','1W':'7 3','1M':'11 3 2 3','1Q':'2 3','6M':'14 4','1Y':'1 2.5'};
 const IND_P=[['c','Close'],['o','Open'],['h','High'],['l','Low']];
 const INDALL=[...IND_P,...Object.entries(LVN),...Object.entries(LVN).map(([k,n])=>['t'+k,'Tomorrow '+n])];
@@ -359,7 +359,7 @@ async function series(sym,tf){
 
 // ---------- maths ----------
 function levelsFrom(b){const{h,l,c}=b,r=h-l,P=(h+l+c)/3;
-  return{L3:c-r*1.1/4,R3:c+r*1.1/4,S1:2*P-h,R1:2*P-l,P}}
+  return{L3:c-r*1.1/4,R3:c+r*1.1/4,S1:2*P-h,R1:2*P-l,P,PP:P}}
 function smaArr(c,n){const o=new Array(c.length).fill(null);let s=0;for(let i=0;i<c.length;i++){s+=c[i];if(i>=n)s-=c[i-n];if(i>=n-1)o[i]=s/n}return o}
 function wma(a,n){const o=new Array(a.length).fill(null);if(n<1)return o;const d=n*(n+1)/2;for(let i=n-1;i<a.length;i++){let t=0,ok=true;for(let k=0;k<n;k++){const v=a[i-n+1+k];if(v==null){ok=false;break}t+=v*(k+1)}if(ok)o[i]=t/d}return o}
 function maValue(b,type,n){const c=b.map(x=>x.c),L=c.length;
@@ -500,7 +500,7 @@ async function evalPivot(sym){
     const po=act.map(q=>[q.l,q.r]).flat().find(o=>!isLvInd(o.ind)),cs=await ser(po?po.tf:'1D'),lv=[];
     for(const tf of ALLTF){
       try{await ser(tf)}catch(e){continue}
-      for(const k of ['L3','R3','S1','R1']){
+      for(const k of ['L3','R3','S1','R1',...(act.some(q=>[q.l,q.r].some(x=>isLvInd(x.ind)&&lvKey(x.ind)==='PP'))?['PP']:[])]){
         let o=null,pi=-1;act.forEach((q,i)=>{if(o)return;for(const x of [q.l,q.r])if(!o&&isLvInd(x.ind)&&lvKey(x.ind)===k&&x.tf===tf){o=x;pi=i}});
         const oo=o||{tf,off:0,ind:'t'+k},g=await val(oo,0);if(!g)continue;
         lv.push({k,tf,v:g.v,ind:oo.ind,hit:pi>=0&&passed[pi]})}}
