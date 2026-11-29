@@ -274,7 +274,7 @@ function fixS(){
   S.ibmode=S.ibmode==='brk'?'brk':'form';
   {const tf2=a=>(Array.isArray(a)?a:[]).filter(t=>['1D','1W','1M'].includes(t));
    for(const k of ['s2','vcpt']){const o=S[k]&&typeof S[k]==='object'?S[k]:{t:['1D'],c:'any'};S[k]={t:tf2(o.t),c:o.c==='all'?'all':'any'}}}
-  {const o=S.icpr&&typeof S.icpr==='object'?S.icpr:{t:['1M'],c:'any'};S.icpr={t:(Array.isArray(o.t)?o.t:[]).filter((t,i,a)=>LTF.some(x=>x[0]===t)&&a.indexOf(t)===i),c:o.c==='all'?'all':'any',p:FRI[o.p]?o.p:'next',d:['bull','bear'].includes(o.d)?o.d:'both'}}
+  {const o=S.icpr&&typeof S.icpr==='object'?S.icpr:{t:['1M'],c:'any'};S.icpr={t:(Array.isArray(o.t)?o.t:[]).filter((t,i,a)=>LTF.some(x=>x[0]===t)&&a.indexOf(t)===i),c:o.c==='all'?'all':'any',p:FRI[o.p]?o.p:'next',d:['bull','bear'].includes(o.d)?o.d:'both',cc:['xa','xb','gte','lte','btw'].includes(o.cc)?o.cc:'off',ct:CTF.some(q=>q[0]===o.ct)?o.ct:'1D'}}
   {const tfs=a=>(Array.isArray(a)?a:[]).filter(t=>['1D','1W','1M'].includes(t));
    const o=S.ib&&typeof S.ib==='object'?S.ib:(S.ibmode==='brk'?{f:[],b:[S.ibtf]}:{f:[S.ibtf],b:[]});
    S.ib={f:tfs(o.f),fc:o.fc==='all'?'all':'any',b:tfs(o.b),bc:o.bc==='all'?'all':'any',m:tfs(o.m),mc:o.mc==='all'?'all':'any'}}
@@ -563,6 +563,9 @@ async function evalStock(st){
         if(x){const lIn=x.L3>=x.lo&&x.L3<=x.hi,rIn=x.R3>=x.lo&&x.R3<=x.hi;
           if(lIn&&!rIn){ok=true;side='bull'}else if(rIn&&!lIn){ok=true;side='bear'}
           if(ok&&S.icpr.d!=='both'&&side!==S.icpr.d)ok=false}
+        if(ok&&S.icpr.cc!=='off'){const cb=await series(sym,S.icpr.ct),n=cb.length;ok=false;
+          if(n>=2){const c1=cb[n-1].c,c0=cb[n-2].c,cc=S.icpr.cc;
+            ok=cc==='xa'?(c0<=x.hi&&c1>x.hi):cc==='xb'?(c0>=x.lo&&c1<x.lo):cc==='gte'?c1>=x.hi:cc==='lte'?c1<=x.lo:(c1>=x.lo&&c1<=x.hi)}}
         rs.push(ok);if(ok)items.push({tf,x,side})}
       o.res.icpr={ok:rs.length>0&&(S.icpr.c==='all'?rs.every(Boolean):rs.some(Boolean)),items}}
     else if(k==='ib')o.res.ib=await evalIB(sym);
@@ -637,7 +640,7 @@ const MSYM={xa:'▲',xb:'▼',gte:'≥',lte:'≤'};
 function summ(k){
   if(k==='pivot')return S.pr.length?`${S.pr.length} rule${S.pr.length>1?'s':''}${S.pr.length>1?' · '+(S.comb==='all'?'AND':'OR'):''} · ${ruleTxt(S.pr[0]).replace(/\s+/g,' ')}${S.pr.length>1?' …':''}`:'Tap to add rules';
   if(k==='ma'){const a=S.mas.filter(m=>m.mode!=='off').map(m=>`${maName(m)} ${MSYM[m.mode]}`);return a.length?a.join(' · '):'Tap to set MA conditions'}
-  if(k==='icpr')return S.icpr.t.length?`${S.icpr.d==='bull'?'Bullish':S.icpr.d==='bear'?'Bearish':'Bull+Bear'} · ${tfShort(S.icpr.t)} · ${S.icpr.c==='all'?'AND':'OR'} · ${S.icpr.p==='next'?'Tomorrow':S.icpr.p==='cur'?'Current':'Previous'}`:'Pick a timeframe';
+  if(k==='icpr')return S.icpr.t.length?`${S.icpr.d==='bull'?'Bullish':S.icpr.d==='bear'?'Bearish':'Bull+Bear'}${S.icpr.cc!=='off'?' · Close '+({xa:'▲',xb:'▼',gte:'≥',lte:'≤',btw:'⟷'})[S.icpr.cc]+' CPR':''} · ${tfShort(S.icpr.t)} · ${S.icpr.c==='all'?'AND':'OR'} · ${S.icpr.p==='next'?'Tomorrow':S.icpr.p==='cur'?'Current':'Previous'}`:'Pick a timeframe';
   if(k==='s2')return S.s2.t.length?`${tfShort(S.s2.t)} · ${S.s2.c==='all'?'AND':'OR'}`:'Pick a timeframe';
   if(k==='ib'){const p=[];if(S.ib.f.length)p.push('Formed '+tfShort(S.ib.f));if(S.ib.b.length)p.push('Baby brk '+tfShort(S.ib.b));if(S.ib.m.length)p.push('Mother brk '+tfShort(S.ib.m));return p.length?p.join(' · '):'Pick a timeframe'}
   if(k==='vcp')return S.vcpt.t.length?`${tfShort(S.vcpt.t)} · ${S.vcpt.c==='all'?'AND':'OR'} · ${S.vcp.req} of 8 rules`:'Pick a timeframe';
@@ -682,6 +685,8 @@ ${maRows()}
   if(k==='icpr')return `
 ${fld('Timeframes (tap one or more)',chipsRow('icprt',LTF,S.icpr.t))}
 ${fld('Between timeframes',dd('data-g="icprc"',ANYALL,S.icpr.c))}
+${fld('Latest Close condition vs the CPR box',dd('data-g="icprcc"',[['off','Off (no close condition)'],['xa','▲ Crossed Above the CPR'],['xb','▼ Crossed Below the CPR'],['gte','≥ Greater than or equal (above the CPR)'],['lte','≤ Less than or equal (below the CPR)'],['btw','⟷ In between the CPR (BC–TC)']],S.icpr.cc))}
+${S.icpr.cc!=='off'?fld('Latest Close timeframe',dd('data-g="icprct"',CTF,S.icpr.ct)):''}
 ${fld('Signal',dd('data-g="icprd"',[['both','Both: Bullish + Bearish Camarilla CPR'],['bull','Bullish Camarilla CPR (L3 inside CPR)'],['bear','Bearish Camarilla CPR (R3 inside CPR)']],S.icpr.d))}
 ${fld('CPR / levels of',dd('data-g="icprp"',[['next','Tomorrow (next period)'],['cur','Current period'],['prev','Previous period']],S.icpr.p))}
 ${info('i-icpr','How Inside Camarilla CPR works','For each chosen timeframe the NEXT period\'s levels are calculated from the latest candle: Pivot = (H+L+C)/3, BC = (H+L)/2, TC = 2×Pivot − BC. The CPR is the zone between BC and TC.<br><b style="color:#22c55e">Bullish box:</b> Camarilla L3 lies inside the CPR (between BC and TC, close to the Pivot).<br><b style="color:#ef4444">Bearish box:</b> Camarilla R3 lies inside the CPR.<br>L3 and R3 together can never both fit inside a CPR (L3–R3 is always wider than BC–TC), so one of them inside is the signal. The match is exact: the level must lie between BC and TC.')}`;
@@ -735,6 +740,8 @@ function applyG(g,v,b){
   else if(g==='icprc')S.icpr.c=v;
   else if(g==='icprp')S.icpr.p=v;
   else if(g==='icprd')S.icpr.d=v;
+  else if(g==='icprcc')S.icpr.cc=v;
+  else if(g==='icprct')S.icpr.ct=v;
   else if(g==='s2c')S.s2.c=v;
   else if(g==='vcpc')S.vcpt.c=v;
   else if(g==='ibmc')S.ib.mc=v;
@@ -890,6 +897,7 @@ function vcpBox(items){
     g+=`<text class="tb" x="${W-R+6}" y="${y(bh)+3.5}">${fmt(bh)}</text><text class="tl" x="${W-R+6}" y="${y(bl)+3.5}">${fmt(bl)}</text><text class="tc" x="${W-R+6}" y="${y(b[N-1].c)+3.5}">${fmt(b[N-1].c)}</text><text class="tm" x="${L+cw*k0}" y="${H-4}">VCP BASE</text>`;
     return `<div class="note"><b>Stage 2 VCP · ${TFN[it.tf]}</b> · box = flag / base (${v.bd} candles) · depth ${v.depth.toFixed(1)}% · flag #${v.flag}</div>${g}</svg>`}).join('')}
 const CPC={l3:'#5cc8ff',r3:'#ff7eb8',pp:'#e5e7eb',cp:'#9aa6b8',s1:'#86efac',r1:'#fb923c'};
+const ICCN={xa:'▲ Crossed Above',xb:'▼ Crossed Below',gte:'≥ above (≥ top of)',lte:'≤ below (≤ bottom of)',btw:'⟷ In between'};
 function icprChart(items,cmp){
   const E=[...items].sort((a,b)=>LTF.findIndex(q=>q[0]===b.tf)-LTF.findIndex(q=>q[0]===a.tf)),lines=[];
   E.forEach((e,g)=>{const p=LTFS[e.tf],x=e.x;[{v:x.R1,t:p+' Pivot R1',c:'r1'},{v:x.R3,t:p+' Cam R3',c:'r3',on:e.side==='bear'},{v:x.hi,t:p+' CPR top',c:'cp'},{v:x.P,t:p+' Pivot',c:'pp'},{v:x.lo,t:p+' CPR low',c:'cp'},{v:x.L3,t:p+' Cam L3',c:'l3',on:e.side==='bull'},{v:x.S1,t:p+' Pivot S1',c:'s1'}].forEach(l=>{l.g=g;lines.push(l)})});
@@ -903,11 +911,11 @@ function icprChart(items,cmp){
     s+=`<text class="tm" x="${x+19}" y="${H-4}" text-anchor="middle" fill="${c}">${LTFS[e.tf]} ${e.side==='bull'?'BULL':'BEAR'}</text>`});
   lines.forEach(l=>{const x=gx(l.g)+(l.c==='cp'||l.c==='pp'?0:19),st=CPC[l.c];
     s+=`<line x1="${x}" x2="${xr}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${st}" stroke-width="${l.on?2.4:l.c==='cp'?0.9:1.2}" stroke-dasharray="${l.c==='pp'?'2 3':l.c==='cp'?'':'6 3'}" opacity="${(l.c==='l3'||l.c==='r3')&&!l.on?.6:1}"/>`});
-  s+=`<line x1="${gx(0)}" x2="${xr}" y1="${y(cmp)}" y2="${y(cmp)}" stroke="#3b9dff" stroke-width="1.2"/><circle cx="${xr}" cy="${y(cmp)}" r="3.2" fill="#3b9dff"/>`;
-  const lab=[...lines.map(l=>({y:y(l.v),t:`${fmt(l.v)} ${l.t}`,f:CPC[l.c],b:l.on})),{y:y(cmp),t:`${fmt(cmp)} CMP`,f:'#3b9dff',b:true}].sort((a,b)=>a.y-b.y);
+  s+=`<line x1="4" x2="${xr}" y1="${y(cmp)}" y2="${y(cmp)}" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="7 3"/><circle cx="${xr}" cy="${y(cmp)}" r="5.5" fill="#38bdf8" stroke="#fff" stroke-width="1.6"/><circle cx="9" cy="${y(cmp)}" r="4.5" fill="#38bdf8" stroke="#fff" stroke-width="1.4"/>`;
+  const lab=[...lines.map(l=>({y:y(l.v),t:`${fmt(l.v)} ${l.t}`,f:CPC[l.c],b:l.on})),{y:y(cmp),t:`${fmt(cmp)} NOW`,f:'#fff',b:true,cmp:true}].sort((a,b)=>a.y-b.y);
   for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+11.5)lab[k].y=lab[k-1].y+11.5;
-  lab.forEach(o=>s+=`<text x="${xr+8}" y="${o.y+3.5}" fill="${o.f}" font-size="10" font-weight="${o.b?700:500}">${o.t}</text>`);
-  return `<div class="ibg1">${s}</svg></div><div class="note"><b style="color:#22c55e">Green box</b> = Bullish: Camarilla L3 sits inside the CPR · <b style="color:#ef4444">Red box</b> = Bearish: Camarilla R3 sits inside the CPR · box = CPR (BC to TC) of the chosen period (default Tomorrow = next period) · lines (same period): orange Pivot R1 (top), pink Cam R3, grey CPR top / low, dotted white Pivot, light-blue Cam L3, green Pivot S1 (bottom) · D / W / M / Q / H / Y = Daily … Yearly · blue = current price</div>`}
+  lab.forEach(o=>s+=(o.cmp?`<rect x="${xr+5}" y="${o.y-6}" width="${R-8}" height="13" rx="4" fill="#1d6fe0"/>`:'')+`<text x="${xr+8}" y="${o.y+3.5}" fill="${o.f}" font-size="10" font-weight="${o.b?700:500}">${o.t}</text>`);
+  return `<div class="ibg1">${s}</svg></div><div class="note"><b style="color:#22c55e">Green box</b> = Bullish: Camarilla L3 sits inside the CPR · <b style="color:#ef4444">Red box</b> = Bearish: Camarilla R3 sits inside the CPR · box = CPR (BC to TC) of the chosen period (default Tomorrow = next period) · lines (same period): orange Pivot R1 (top), pink Cam R3, grey CPR top / low, dotted white Pivot, light-blue Cam L3, green Pivot S1 (bottom) · D / W / M / Q / H / Y = Daily … Yearly · <b style="color:#38bdf8">blue dashed line + big dot + NOW tag = current price</b></div>`}
 function pivotMap(m){
   const W=340,H=270,T=14,B=10,x0=86,LEN={'1D':24,'1W':48,'1M':72,'1Q':96,'6M':120,'1Y':144},cmp=m.cmp;
   let hi=Math.max(cmp,...m.lv.map(l=>l.v)),lo=Math.min(cmp,...m.lv.map(l=>l.v));
@@ -942,7 +950,7 @@ function row(r){
   if(R.s2&&R.s2.ok)for(const it of R.s2.items){const s=it.s2;bs+=`<span class="b">Stage 2 · ${TFN[it.tf]}</span><span class="b m">52W High ${pct(s.fromHi)}</span><span class="b m">52W Low ${pct(s.aboveLo)}</span><span class="b m">SMA ${s.per.join('/')} <i>${fmt(s.s50)} / ${fmt(s.s150)} / ${fmt(s.s200)}</i></span>`}
   if(R.vol&&R.vol.ok){const q=R.vol.vol;bs+=`<span class="b">Volume ${q.ratio.toFixed(1)}× avg(${q.n})</span><span class="b m">Vol <i>${fvol(q.v)}</i> vs avg <i>${fvol(q.avg)}</i></span><span class="b ${q.green?'':'d'}">${q.green?'Green':'Red'} candle · ${(CTF.find(x=>x[0]===S.vtf)||[0,S.vtf])[1]}</span>`}
   if(R.vcp&&R.vcp.ok)for(const it of R.vcp.items){const v=it.v,u=it.tf==='1D'?'d':it.tf==='1W'?'w':'m';bs+=`<span class="b">Stage 2 VCP · ${TFN[it.tf]}</span><span class="b">Rules ${v.pass}/8</span><span class="b m">Pole +${v.pole.toFixed(0)}%</span><span class="b m">Base ${v.bd}${u} · depth ${v.depth.toFixed(1)}%</span><span class="b m">Flag #${v.flag}</span>`+v.R.filter(q=>!q[1]).map(q=>`<span class="b d">✘ ${q[0]}</span>`).join('')}
-  if(R.icpr&&R.icpr.ok){for(const it of R.icpr.items){const u=LTF.find(q=>q[0]===it.tf)[1];bs+=`<span class="b ${it.side==='bear'?'d':''}">Inside Camarilla CPR · ${u} · ${S.icpr.p==='next'?'Tomorrow':S.icpr.p==='cur'?'Current':'Previous'} · ${it.side==='bull'?'Bullish (L3 inside CPR)':'Bearish (R3 inside CPR)'}</span><span class="b m">CPR <i>${fmt(it.x.lo)} – ${fmt(it.x.hi)}</i></span><span class="b m">${it.side==='bull'?'L3':'R3'} <i>${fmt(it.side==='bull'?it.x.L3:it.x.R3)}</i></span>`}
+  if(R.icpr&&R.icpr.ok){for(const it of R.icpr.items){const u=LTF.find(q=>q[0]===it.tf)[1];bs+=`<span class="b ${it.side==='bear'?'d':''}">Inside Camarilla CPR · ${u} · ${S.icpr.p==='next'?'Tomorrow':S.icpr.p==='cur'?'Current':'Previous'} · ${it.side==='bull'?'Bullish (L3 inside CPR)':'Bearish (R3 inside CPR)'}</span><span class="b m">CPR <i>${fmt(it.x.lo)} – ${fmt(it.x.hi)}</i></span><span class="b m">${it.side==='bull'?'L3':'R3'} <i>${fmt(it.side==='bull'?it.x.L3:it.x.R3)}</i></span>${S.icpr.cc!=='off'?`<span class="b ${S.icpr.cc==='xb'||S.icpr.cc==='lte'?'d':''}">Latest Close ${ICCN[S.icpr.cc]} CPR</span>`:''}`}
     x+=icprChart(R.icpr.items,r.price)}
   const ibi=[];
   if(R.ib&&R.ib.ok)for(const it of R.ib.items){const ib=it.ib,tn=TFN[it.tf];
