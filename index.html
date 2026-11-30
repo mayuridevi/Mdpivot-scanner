@@ -178,21 +178,886 @@ h1{font-size:17px;letter-spacing:.2px}
 </section>
 
 <main id="builder"></main>
-<div id="boot" style="margin:14px;padding:12px;border:1px solid #b45309;border-radius:12px;background:#451a03;color:#fde68a;font:13px/1.5 sans-serif">⚠ The app code did not start. The pasted index.html is probably incomplete or duplicated. Please select ALL old text in GitHub, delete it, paste the full new code once, and commit.</div>
 
 <div id="status"></div>
 <div id="counts"></div>
 <div id="bar"><i></i></div>
 <div class="tools" id="tools"></div>
 <div id="res"></div>
-<div style="text-align:center;color:#64748b;font:11px sans-serif;padding:14px">Build 30-Nov · split v4</div>
 
-<script src="p1.js?v=4"></script>
-<script src="p2.js?v=4"></script>
-<script src="p3.js?v=4"></script>
-<script src="p4.js?v=4"></script>
-<script src="p5.js?v=4"></script>
-<script src="p6.js?v=4"></script>
-<script src="p7.js?v=4"></script>
-</body>
-</html>
+<script>
+const $=s=>document.querySelector(s);
+const cl=(x,a,b,d)=>{x=+x;return isFinite(x)?Math.min(b,Math.max(a,x)):d};
+const LVN={L3:'Camarilla L3',R3:'Camarilla R3',S1:'Pivot S1',R1:'Pivot R1',PP:'Pivot Point'};
+const SCANS=[['pivot','Pivot Scan'],['ma','MA Scan'],['s2','Stage 2'],['ib','Inside Bar'],['vcp','Stage 2 VCP'],['vol','Volume Spike'],['icpr','Inside Camarilla CPR'],['fvg','FVG + Order Block']];
+const SCN=Object.fromEntries(SCANS);
+const FZK=[['BF','Bullish FVG'],['BO','Bullish Order Block'],['SF','Bearish FVG'],['SO','Bearish Order Block']];
+const UNI=[['nifty50','Nifty 50'],['nifty200','Nifty 200'],['nifty500','Nifty 500'],['midcap250','Midcap 250'],['smallcap250','Smallcap 250'],['fno','F&O'],['all','All NSE']];
+const CTF=[['1m','1 min'],['5m','5 min'],['15m','15 min'],['30m','30 min'],['1h','1 hour'],['1D','Daily'],['1W','Weekly'],['1M','Monthly'],['1Q','Quarterly'],['6M','Half-yearly'],['1Y','Yearly']];
+const CTFV=CTF.map(x=>x[0]);
+const LTF=[['1D','Daily'],['1W','Weekly'],['1M','Monthly'],['1Q','Quarterly'],['6M','Half-yearly'],['1Y','Yearly']];
+const LCOND=['xa','xb','gte','lte','gt','lt','btw'];
+const LCN={xa:'Crossed Above',xb:'Crossed Below',gte:'≥ Greater than or equal',lte:'≤ Less than or equal',gt:'> Greater than',lt:'< Less than',btw:'⟷ In between'};
+const LSYM={xa:'▲',xb:'▼',gte:'≥',lte:'≤',gt:'>',lt:'<',btw:'⟷'};
+const SRCK=['c','h','l','o'],SRCN={c:'Close',h:'High',l:'Low',o:'Open'};
+const ALLTF=['1D','1W','1M','1Q','6M','1Y'];
+const LVCOL={L3:'#5cc8ff',R3:'#ff7eb8',S1:'#86efac',R1:'#fb923c',PP:'#e5e7eb',BC:'#a78bfa',TC:'#a78bfa'};
+const TFDASH={'1D':'','1W':'7 3','1M':'11 3 2 3','1Q':'2 3','6M':'14 4','1Y':'1 2.5'};
+const IND_P=[['c','Close'],['o','Open'],['h','High'],['l','Low']];
+const INDALL=[...IND_P,...Object.entries(LVN),['CPR','CPR Box'],...Object.entries(LVN).map(([k,n])=>['t'+k,'Tomorrow '+n]),['tCPR','Tomorrow CPR Box']];
+const INDN=Object.fromEntries(INDALL);
+const isBox=i=>i==='CPR'||i==='tCPR',isLvInd=i=>i.length>1,isNext=i=>i[0]==='t',lvKey=i=>isNext(i)?i.slice(1):i;
+const TFNM=Object.fromEntries(CTF),UNIT={'1D':'day','1W':'week','1M':'month','1Q':'quarter','6M':'half-year','1Y':'year'};
+const offLab=(tf,n)=>n===0?'Latest candle':`${n} ${UNIT[tf]||'candle'}${n>1?'s':''} ago`;
+const opTxt=o=>`${TFNM[o.tf]||o.tf}${o.off?' ('+o.off+' ago)':''} » ${INDN[o.ind]}`;
+const ruleTxt=q=>`${opTxt(q.l)}  ${q.op==='xa'?'▲ ':q.op==='xb'?'▼ ':''}${LCN[q.op]}  ${opTxt(q.r)}`;
+const FRN={next:'Next',cur:'Current',prev:'Previous'},FRI={next:1,cur:2,prev:3},FRO=[['next','Next period'],['cur','Current period'],['prev','Previous period']];
+const CLO=[['cur','Current close (latest candle)'],['pD','Previous Day close'],['pW','Previous Week close'],['pM','Previous Month close'],['pQ','Previous Quarter close'],['pH','Previous Half-year close'],['pY','Previous Year close']];
+const CLTF={pD:'1D',pW:'1W',pM:'1M',pQ:'1Q',pH:'6M',pY:'1Y'},CLN=Object.fromEntries(CLO);
+const LTFS={'1D':'D','1W':'W','1M':'M','1Q':'Q','6M':'H','1Y':'Y'};
+const MAT={xa:'▲ Crossed Above',xb:'▼ Crossed Below',gte:'≥',lte:'≤'};
+const MAMODES=['off','xa','xb','gte','lte'];
+const MAOPT=[['off','Off'],['xa','Crossed Above (from below)'],['xb','Crossed Below (from above)'],['gte','Greater than or equal to (≥)'],['lte','Less than or equal to (≤)']];
+const MATYPES=[['sma','SMA'],['ema','EMA'],['hma','HMA']];
+const MATF=[['1D','Daily'],['1W','Weekly'],['1M','Monthly']];
+const TFN={'1D':'Daily','1W':'Weekly','1M':'Monthly'};
+const DEFMAS=[{k:'d20',id:'m1',type:'sma',n:20,tf:'1D'},{k:'d50',id:'m2',type:'sma',n:50,tf:'1D'},{k:'d200',id:'m3',type:'sma',n:200,tf:'1D'},{k:'w20',id:'m4',type:'sma',n:20,tf:'1W'},{k:'w200',id:'m5',type:'sma',n:200,tf:'1W'}];
+const NI='https://niftyindices.com/IndexConstituent/';
+const LISTS={
+ nifty500:[[NI+'ind_nifty500list.csv']],
+ nifty200:[[NI+'ind_nifty200list.csv']],
+ nifty50:[[NI+'ind_nifty50list.csv']],
+ midcap250:[[NI+'ind_niftymidcap250list.csv'],[NI+'ind_niftymidcap150list.csv',NI+'ind_niftysmallcap100list.csv']],
+ smallcap250:[[NI+'ind_niftysmallcap250list.csv']],
+ fno:[['https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv'],['https://archives.nseindia.com/content/fo/fo_mktlots.csv']],
+ all:[['https://archives.nseindia.com/content/equities/EQUITY_L.csv'],['https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv']]};
+const ALIAS={'Fast Moving Consumer Goods':'FMCG','Information Technology':'IT','Automobile and Auto Components':'Auto','Oil Gas & Consumable Fuels':'Oil & Gas','Media Entertainment & Publication':'Media','Financial Services':'Financial Services','Telecommunication':'Telecom'};
+const FALLBACK=[['RELIANCE','Reliance Industries','Oil & Gas'],['TCS','TCS','IT'],['HDFCBANK','HDFC Bank','Financial Services'],['ICICIBANK','ICICI Bank','Financial Services'],['INFY','Infosys','IT'],['BHARTIARTL','Bharti Airtel','Telecom'],['ITC','ITC','FMCG'],['SBIN','State Bank of India','Financial Services'],['LT','Larsen & Toubro','Construction'],['HINDUNILVR','Hindustan Unilever','FMCG'],['KOTAKBANK','Kotak Mahindra Bank','Financial Services'],['AXISBANK','Axis Bank','Financial Services'],['BAJFINANCE','Bajaj Finance','Financial Services'],['MARUTI','Maruti Suzuki','Auto'],['SUNPHARMA','Sun Pharma','Healthcare'],['M&M','Mahindra & Mahindra','Auto'],['HCLTECH','HCL Tech','IT'],['NTPC','NTPC','Power'],['ULTRACEMCO','UltraTech Cement','Construction Materials'],['TITAN','Titan','Consumer Durables'],['ASIANPAINT','Asian Paints','Consumer Durables'],['BAJAJFINSV','Bajaj Finserv','Financial Services'],['POWERGRID','Power Grid','Power'],['ADANIENT','Adani Enterprises','Metals & Mining'],['ADANIPORTS','Adani Ports','Services'],['ONGC','ONGC','Oil & Gas'],['COALINDIA','Coal India','Oil & Gas'],['JSWSTEEL','JSW Steel','Metals & Mining'],['TATASTEEL','Tata Steel','Metals & Mining'],['NESTLEIND','Nestle India','FMCG'],['WIPRO','Wipro','IT'],['TECHM','Tech Mahindra','IT'],['HINDALCO','Hindalco','Metals & Mining'],['GRASIM','Grasim','Construction Materials'],['CIPLA','Cipla','Healthcare'],['DRREDDY','Dr Reddys','Healthcare'],['EICHERMOT','Eicher Motors','Auto'],['BAJAJ-AUTO','Bajaj Auto','Auto'],['HEROMOTOCO','Hero MotoCorp','Auto'],['APOLLOHOSP','Apollo Hospitals','Healthcare'],['BRITANNIA','Britannia','FMCG'],['SBILIFE','SBI Life','Financial Services'],['HDFCLIFE','HDFC Life','Financial Services'],['TRENT','Trent','Consumer Services'],['INDUSINDBK','IndusInd Bank','Financial Services'],['SHRIRAMFIN','Shriram Finance','Financial Services'],['BEL','Bharat Electronics','Capital Goods'],['TATACONSUMER','Tata Consumer','FMCG'],['JIOFIN','Jio Financial','Financial Services'],['INDIGO','InterGlobe Aviation','Services']];
+
+// ---------- state ----------
+const DEF={uni:'nifty500',ctf:'1D',side:'above',lmode:'next',comb:'any',view:'sector',
+ lv:{L3:[],R3:[],S1:[],R1:[]},ma:{d20:'off',d50:'off',d200:'off',w20:'off',w200:'off'},mas:null,
+ mtf:undefined,scans:['pivot'],scomb:'any',s2:undefined,icpr:undefined,fvg:undefined,vcpt:undefined,ib:undefined,ibtf:'1D',vtf:'1D',vol:{n:20,mult:2,green:0},ibmode:'form',pmode:'cross',mmode:'cross',psrc:'c',msrc:'c',vcp:{pole:30,depth:20,minb:5,maxb:40,req:8},worker:'',auto:'0'};
+let S=JSON.parse(JSON.stringify(DEF));
+try{S=JSON.parse(JSON.stringify(Object.assign({},DEF,JSON.parse(localStorage.cps_state||'{}'))))}catch(e){}
+function fixS(){
+  if(!Array.isArray(S.mas)){const old=S.ma||{};S.mas=DEFMAS.map(m=>({id:m.id,type:m.type,n:m.n,tf:m.tf,mode:MAMODES.includes(old[m.k])?old[m.k]:'off'}))}
+  const seen=new Set();
+  S.mas=S.mas.filter(m=>m&&typeof m==='object').map((m,i)=>{
+    let id=String(m.id||'');if(!id||seen.has(id))id='m'+Date.now().toString(36)+i;seen.add(id);
+    return{id,type:['sma','ema','hma'].includes(m.type)?m.type:'sma',n:Math.round(cl(m.n,2,500,20)),tf:['1D','1W','1M'].includes(m.tf)?m.tf:'1D',mode:MAMODES.includes(m.mode)?m.mode:'off'}});
+  {const old={cond:S.side==='below'?'xb':'xa',from:S.lmode==='cur'?'cur':'next',multi:S.comb==='all'?'all':'any'},lc={};
+   for(const k of Object.keys(DEF.lv)){const x=(S.lc||{})[k]||old;lc[k]={cond:LCOND.includes(x.cond)?x.cond:old.cond,from:x.from==='cur'?'cur':'next',multi:x.multi==='all'?'all':'any'}}
+   S.lc=lc}
+  const lv={};for(const k of Object.keys(DEF.lv))lv[k]=Array.isArray((S.lv||{})[k])?S.lv[k].filter(t=>LTF.some(x=>x[0]===t)):[];S.lv=lv;
+  if(!Array.isArray(S.pr)){ // migrate: old per-level timeframes become individual rules
+    S.pr=[];let n=0,multiAll=false;
+    for(const k of Object.keys(DEF.lv)){if(S.lv[k].length>1&&S.lc[k].multi==='all')multiAll=true;
+      for(const tf of S.lv[k])S.pr.push({id:'r'+(n++),k,tf,cond:S.lc[k].cond,from:S.lc[k].from,cl:'cur'})}
+    if(S.comb!=='all'&&multiAll&&Object.values(S.lv).filter(a=>a.length).length===1)S.comb='all'}
+  {const seenR=new Set();
+   const so=o=>{o=o||{};const ind=INDN[o.ind]?o.ind:'c',tf=(isLvInd(ind)?LTF:CTF).some(x=>x[0]===o.tf)?o.tf:'1D';return{tf,off:Math.min(12,Math.max(0,Math.round(+o.off||0))),ind}};
+   S.pr=S.pr.filter(r=>r&&typeof r==='object').map((r,i)=>{
+    let id=String(r.id||'');if(!id||seenR.has(id))id='r'+Date.now().toString(36)+i;seenR.add(id);
+    if(r.l&&r.r)return{id,l:so(r.l),op:LCOND.includes(r.op)?r.op:'xa',r:so(r.r)};
+    if(!DEF.lv[r.k]||!LTF.some(x=>x[0]===r.tf))return null; // old shape: level k on tf, close from the Latest Close timeframe
+    const fr=r.from==='prev'?'prev':r.from==='cur'?'cur':'next';
+    return{id,l:so({tf:S.ctf,off:0,ind:S.psrc}),op:LCOND.includes(r.cond)?r.cond:'xa',r:so({tf:r.tf,off:fr==='prev'?1:0,ind:fr==='next'?'t'+r.k:r.k})}}).filter(Boolean);
+   S.comb=S.comb==='all'?'all':'any'}
+  S.scans=(Array.isArray(S.scans)?S.scans:['pivot']).filter((k,i,a)=>SCN[k]&&a.indexOf(k)===i);
+  if(!CTFV.includes(S.mtf)){ // migrate old settings: MA conditions used to live inside Pivot Scan
+    S.mtf=CTFV.includes(S.ctf)?S.ctf:'1D';
+    if(S.scans.includes('pivot')&&S.mas.some(m=>m.mode!=='off')){
+      if(!S.scans.includes('ma'))S.scans.push('ma');
+      if(Object.values(S.lv).some(a=>a.length))S.scomb='all'}}
+  S.scomb=S.scomb==='all'?'all':'any';
+  S.ibtf=['1D','1W','1M'].includes(S.ibtf)?S.ibtf:'1D';
+  S.ibmode=S.ibmode==='brk'?'brk':'form';
+  {const tf2=a=>(Array.isArray(a)?a:[]).filter(t=>['1D','1W','1M'].includes(t));
+   for(const k of ['s2','vcpt']){const o=S[k]&&typeof S[k]==='object'?S[k]:{t:['1D'],c:'any'};S[k]={t:tf2(o.t),c:o.c==='all'?'all':'any'}}}
+  {const o=S.icpr&&typeof S.icpr==='object'?S.icpr:{t:['1M'],c:'any'};S.icpr={t:(Array.isArray(o.t)?o.t:[]).filter((t,i,a)=>LTF.some(x=>x[0]===t)&&a.indexOf(t)===i),c:o.c==='all'?'all':'any',p:FRI[o.p]?o.p:'next',d:['bull','bear'].includes(o.d)?o.d:'both',cc:['xa','xb','gte','lte','btw'].includes(o.cc)?o.cc:'off',ct:CTF.some(q=>q[0]===o.ct)?o.ct:'1D'}}
+  {const o=S.fvg&&typeof S.fvg==='object'?S.fvg:{};S.fvg={t:(Array.isArray(o.t)?o.t:['1D']).filter((t,i,a)=>['1D','1W','1M'].includes(t)&&a.indexOf(t)===i),c:o.c==='all'?'all':'any',k:(Array.isArray(o.k)?o.k:[]).filter((t,i,a)=>FZK.some(q=>q[0]===t)&&a.indexOf(t)===i),n:[5,10,20,30,50].includes(+o.n)?+o.n:20,g:[0,0.5,1,2,3].includes(+o.g)&&o.g!==undefined?+o.g:1,cc:['xa','xb','gte','lte','btw','rt'].includes(o.cc)?o.cc:'off',ct:CTF.some(q=>q[0]===o.ct)?o.ct:'1D'}}
+  {const tfs=a=>(Array.isArray(a)?a:[]).filter(t=>['1D','1W','1M'].includes(t));
+   const o=S.ib&&typeof S.ib==='object'?S.ib:(S.ibmode==='brk'?{f:[],b:[S.ibtf]}:{f:[S.ibtf],b:[]});
+   S.ib={f:tfs(o.f),fc:o.fc==='all'?'all':'any',b:tfs(o.b),bc:o.bc==='all'?'all':'any',m:tfs(o.m),mc:o.mc==='all'?'all':'any'}}
+  S.vtf=CTFV.includes(S.vtf)?S.vtf:'1D';
+  {const o=Object.assign({},DEF.vol,S.vol||{});o.n=Math.round(cl(o.n,3,200,20));o.mult=cl(o.mult,1,50,2);o.green=o.green?1:0;S.vol=o}
+  S.psrc=SRCK.includes(S.psrc)?S.psrc:'c';S.msrc=SRCK.includes(S.msrc)?S.msrc:'c';S.pmode=S.pmode==='touch'?'touch':'cross';S.mmode=S.mmode==='touch'?'touch':'cross';
+  const v=Object.assign({},DEF.vcp,S.vcp||{});
+  v.pole=cl(v.pole,5,300,30);v.depth=cl(v.depth,3,60,20);v.minb=Math.round(cl(v.minb,3,60,5));v.maxb=Math.round(cl(v.maxb,5,120,40));v.req=Math.round(cl(v.req,5,8,8));
+  if(v.minb>v.maxb)[v.minb,v.maxb]=[v.maxb,v.minb];
+  S.vcp=v}
+fixS();
+const openMA=new Set();
+const save=()=>{try{localStorage.cps_state=JSON.stringify(S)}catch(e){}};
+// ---------- saved settings (presets) ----------
+let PR=[];try{PR=JSON.parse(localStorage.cps_presets||'[]');if(!Array.isArray(PR))PR=[]}catch(e){PR=[]}
+const savePR=()=>{try{localStorage.cps_presets=JSON.stringify(PR)}catch(e){}};
+const PKEYS=['fvg','uni','ctf','mtf','lmode','side','comb','view','lv','lc','pr','mas','scans','scomb','s2','icpr','vcpt','ib','ibtf','vtf','vol','ibmode','pmode','mmode','psrc','msrc','vcp'];
+const snap=()=>JSON.parse(JSON.stringify(Object.fromEntries(PKEYS.map(k=>[k,S[k]]))));
+function applyP(p){const x=JSON.parse(JSON.stringify(p.s||{}));
+  for(const k of PKEYS)if(x[k]!==undefined)S[k]=x[k];
+  if(x.mas===undefined&&x.ma){S.ma=x.ma;S.mas=null}
+  if(x.scans===undefined)S.scans=['pivot'];
+  if(x.mtf===undefined)S.mtf=undefined;
+  if(x.lc===undefined)S.lc=undefined;
+  if(x.pr===undefined)S.pr=undefined;
+  if(x.ib===undefined)S.ib=undefined;
+  if(x.s2===undefined)S.s2=undefined;
+  if(x.icpr===undefined)S.icpr=undefined;
+  if(x.fvg===undefined)S.fvg=undefined;
+  if(x.vcpt===undefined)S.vcpt=undefined;
+  fixS();save()}
+(()=>{const d=PR.find(p=>p.d);if(d)applyP(d)})();
+let STK={};            // sym -> {n,sec,f:[flags]}
+const openSec=new Set();
+
+// ---------- proxy / data ----------
+function px(u){const w=(S.worker||'').trim().replace(/\/$/,'');return w?`${w}/?url=${encodeURIComponent(u)}`:'https://corsproxy.io/?url='+encodeURIComponent(u)}
+const YP={'1m':['1m','5d'],'5m':['5m','5d'],'15m':['15m','1mo'],'30m':['30m','1mo'],'1h':['60m','3mo'],'d':['1d','2y'],'w':['1wk','6y'],'m':['1mo','25y']};
+const isIntra=k=>['1m','5m','15m','30m','1h'].includes(k);
+const cache=new Map(),inflight=new Map();
+// Backtest (as-of date): not saved, always starts empty. cutD = end of the chosen day, cutT = chosen time (or end of day), both IST -> epoch seconds
+const BT={d:'',t:'',cutD:0,cutT:0};
+const DUR={'1m':60,'5m':300,'15m':900,'30m':1800,'1h':3600};
+function setBT(d,t){BT.d=d||'';BT.t=d?(t||''):'';
+  if(!BT.d){BT.cutD=BT.cutT=0;return}
+  const[y,m,dd]=BT.d.split('-').map(Number);
+  BT.cutD=Date.UTC(y,m-1,dd,23,59,59)/1000-19800;
+  if(BT.t){const[H,M]=BT.t.split(':').map(Number);BT.cutT=Date.UTC(y,m-1,dd,H,M,0)/1000-19800}else BT.cutT=BT.cutD}
+async function base(sym,key){
+  const bt=BT.cutD>0,ck=sym+'|'+key+(bt?(isIntra(key)?'|bt'+BT.cutD:(key==='d'?'|5y':'')):''),ttl=isIntra(key)?45e3:6e5,h=cache.get(ck);
+  if(h&&Date.now()-h.ts<ttl)return h.v;
+  if(inflight.has(ck))return inflight.get(ck);
+  const p=(async()=>{const[iv,rg]=YP[key];let err;
+    for(const host of['query1','query2']){try{
+      let rq='range='+rg;
+      if(bt&&isIntra(key)){const back={'1m':4,'5m':20,'15m':20,'30m':25,'1h':300}[key]*86400;rq='period1='+(BT.cutD-back)+'&period2='+(BT.cutD+86400)}
+      else if(bt&&key==='d')rq='range=5y';
+      const u=`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}.NS?interval=${iv}&${rq}&includePrePost=false`;
+      const r=await fetch(px(u));if(!r.ok)throw new Error('http '+r.status);
+      const j=await r.json();const res=j.chart&&j.chart.result&&j.chart.result[0];if(!res)throw new Error('nodata');
+      const q=res.indicators.quote[0],out=[];
+      (res.timestamp||[]).forEach((t,i)=>{if(q.close[i]!=null){const c=q.close[i];out.push({t,o:q.open[i]??c,h:q.high[i]??c,l:q.low[i]??c,c,v:(q.volume&&q.volume[i])||0})}});
+      cache.set(ck,{ts:Date.now(),v:out});return out}catch(e){err=e}}
+    throw err})();
+  inflight.set(ck,p);try{return await p}finally{inflight.delete(ck)}
+}
+function resample(b,kind){const out=[];let key=null,cur=null;
+  for(const x of b){const d=new Date((x.t+19800)*1000),y=d.getUTCFullYear(),m=d.getUTCMonth();
+    const k=kind==='y'?''+y:kind==='h'?y+'-'+(m/6|0):y+'-'+(m/3|0);
+    if(k!==key){key=k;cur={t:x.t,o:x.o,h:x.h,l:x.l,c:x.c,v:x.v||0};out.push(cur)}else{cur.h=Math.max(cur.h,x.h);cur.l=Math.min(cur.l,x.l);cur.c=x.c;cur.v+=x.v||0}}
+  return out}
+// Backtest cut: keep only what was known at the chosen date/time; the running weekly/monthly candle is rebuilt from daily candles up to that day
+async function btCut(sym,key,b){
+  if(isIntra(key))return b.filter(x=>x.t+DUR[key]<=BT.cutT);
+  if(key==='d')return b.filter(x=>x.t<=BT.cutD);
+  const pre=b.filter(x=>x.t<=BT.cutD);if(!pre.length)return pre;
+  const last=pre[pre.length-1],dly=(await base(sym,'d')).filter(x=>x.t<=BT.cutD&&x.t>=last.t-21600);
+  if(dly.length){pre[pre.length-1]={t:last.t,o:dly[0].o,h:Math.max(...dly.map(x=>x.h)),l:Math.min(...dly.map(x=>x.l)),c:dly[dly.length-1].c,v:dly.reduce((a,x)=>a+(x.v||0),0)}}
+  return pre}
+async function series(sym,tf){
+  const m={'1D':['d'],'1W':['w'],'1M':['m'],'1Q':['m','q'],'6M':['m','h'],'1Y':['m','y']}[tf];
+  const k=m?m[0]:tf;let b=await base(sym,k);
+  if(BT.cutD)b=await btCut(sym,k,b);
+  return m&&m[1]?resample(b,m[1]):b}
+
+// ---------- maths ----------
+// Next-period CPR (BC, TC) and Camarilla L3/R3 from the latest candle of a timeframe
+// FVG / Order Block detection on one timeframe's candles. Returns the latest ACTIVE (unfilled / unmitigated) zone of each type within `lb` candles.
+function fvgZones(b,lb){
+  const n=b.length,Z={BF:[],SF:[],BO:[],SO:[]};if(n<5)return Z;
+  const lo0=Math.max(2,n-lb);
+  const bodies=b.map(x=>Math.abs(x.c-x.o)),avgB=i=>{let s=0,c=0;for(let j=Math.max(0,i-10);j<i;j++){s+=bodies[j];c++}return c?s/c:0};
+  for(let i=n-1;i>=lo0;i--){
+    if(b[i].l>b[i-2].h){const lo=b[i-2].h,hi=b[i].l;let f=false;for(let j=i+1;j<n;j++)if(b[j].l<=lo){f=true;break}if(!f)Z.BF.push({lo,hi,i})}
+    if(b[i].h<b[i-2].l){const hi=b[i-2].l,lo=b[i].h;let f=false;for(let j=i+1;j<n;j++)if(b[j].h>=hi){f=true;break}if(!f)Z.SF.push({lo,hi,i})}
+    const k=i-1; // order-block candle sits just before the impulse candle i
+    if(k>=1&&bodies[i]>=2*avgB(i)){
+      if(b[k].c<b[k].o&&b[i].c>b[k].h){const lo=b[k].l,hi=b[k].h;let m=false;for(let j=i+1;j<n;j++)if(b[j].c<lo){m=true;break}if(!m)Z.BO.push({lo,hi,i:k})}
+      if(b[k].c>b[k].o&&b[i].c<b[k].l){const lo=b[k].l,hi=b[k].h;let m=false;for(let j=i+1;j<n;j++)if(b[j].c>hi){m=true;break}if(!m)Z.SO.push({lo,hi,i:k})}}
+  }
+  return Z}
+function fvgCheck(b,F,cmp){
+  const Z=fvgZones(b,F.n),L=F.k.map(k=>Z[k]);
+  if(L.some(a=>!a.length))return null;
+  let best=null;
+  const gapOf=zs=>{let g=0;for(let a=0;a<zs.length;a++)for(let c=a+1;c<zs.length;c++)g=Math.max(g,Math.max(0,Math.max(zs[a].lo,zs[c].lo)-Math.min(zs[a].hi,zs[c].hi)));return g};
+  const rec=(d,cur)=>{if(d===L.length){const g=gapOf(cur);if(!best||g<best.gap-1e-12)best={gap:g,zs:cur.slice()};return}
+    for(const z of L[d]){cur.push(Object.assign({k:F.k[d]},z));rec(d+1,cur);cur.pop()}};
+  rec(0,[]);
+  const pct=cmp?best.gap/cmp*100:0;
+  if(best.zs.length>1&&pct>F.g+1e-9)return null;
+  return {zs:best.zs,gap:best.gap,pct}}
+function cprFrom(b){const{h,l,c}=b,r=h-l,P=(h+l+c)/3,BC=(h+l)/2,TC=2*P-BC;
+  return{P,BC,TC,lo:Math.min(BC,TC),hi:Math.max(BC,TC),L3:c-r*1.1/4,R3:c+r*1.1/4,S1:2*P-h,R1:2*P-l}}
+function levelsFrom(b){const{h,l,c}=b,r=h-l,P=(h+l+c)/3;
+  return{L3:c-r*1.1/4,R3:c+r*1.1/4,S1:2*P-h,R1:2*P-l,P,PP:P}}
+function smaArr(c,n){const o=new Array(c.length).fill(null);let s=0;for(let i=0;i<c.length;i++){s+=c[i];if(i>=n)s-=c[i-n];if(i>=n-1)o[i]=s/n}return o}
+function wma(a,n){const o=new Array(a.length).fill(null);if(n<1)return o;const d=n*(n+1)/2;for(let i=n-1;i<a.length;i++){let t=0,ok=true;for(let k=0;k<n;k++){const v=a[i-n+1+k];if(v==null){ok=false;break}t+=v*(k+1)}if(ok)o[i]=t/d}return o}
+function maValue(b,type,n){const c=b.map(x=>x.c),L=c.length;
+  if(type==='sma'){if(L<n)return null;let t=0;for(let k=L-n;k<L;k++)t+=c[k];return t/n}
+  if(type==='ema'){if(L<n)return null;let e=0;for(let k=0;k<n;k++)e+=c[k];e/=n;const al=2/(n+1);for(let k=n;k<L;k++)e=c[k]*al+e*(1-al);return e}
+  if(type==='hma'){const h=Math.max(1,Math.floor(n/2)),q=Math.max(1,Math.round(Math.sqrt(n)));const w1=wma(c,h),w2=wma(c,n);const d=c.map((_,i)=>w1[i]!=null&&w2[i]!=null?2*w1[i]-w2[i]:null);return wma(d,q)[L-1]}
+  return null}
+const maName=m=>m.type.toUpperCase()+' '+m.n+' '+TFN[m.tf];
+const anyMA=()=>S.mas.some(m=>m.mode!=='off');
+const anyLv=()=>S.pr.length>0;
+const activeScans=()=>S.scans.filter(k=>k==='pivot'?anyLv():k==='ma'?anyMA():k==='ib'?(S.ib.f.length>0||S.ib.b.length>0||S.ib.m.length>0):k==='s2'?S.s2.t.length>0:k==='icpr'?S.icpr.t.length>0:k==='fvg'?(S.fvg.t.length>0&&S.fvg.k.length>0):k==='vcp'?S.vcpt.t.length>0:true);
+
+// Stage 2 (daily bars)
+const TFC={'1D':{sc:1,m1:50,m2:150,m3:200,sl:22,yr:252,min:222,vmin:260},'1W':{sc:5,m1:10,m2:30,m3:40,sl:4,yr:52,min:48,vmin:110},'1M':{sc:21,m1:3,m2:7,m3:10,sl:1,yr:12,min:14,vmin:40}};
+function stage2(d,tf){
+  const T=TFC[tf||'1D'],n=d.length;if(n<T.min)return null;
+  const c=d.map(x=>x.c),s50=smaArr(c,T.m1),s150=smaArr(c,T.m2),s200=smaArr(c,T.m3),i=n-1,p=c[i];
+  const w=d.slice(-T.yr),lo52=Math.min(...w.map(x=>x.l)),hi52=Math.max(...w.map(x=>x.h));
+  const rules=[p>s150[i]&&p>s200[i],s150[i]>s200[i],s200[i]>s200[i-T.sl],s50[i]>s150[i]&&s50[i]>s200[i],p>s50[i],p>=lo52*1.3,p>=hi52*.75];
+  return{ok:rules.every(Boolean),p,s50:s50[i],s150:s150[i],s200:s200[i],hi52,lo52,fromHi:(p/hi52-1)*100,aboveLo:(p/lo52-1)*100,per:[T.m1,T.m2,T.m3]}}
+// Inside bar: latest candle(s) completely inside the mother candle's high-low
+function insideBrk(b){ // previous candle was an inside (baby) candle and the latest candle now trades above its high
+  const n=b.length;if(n<4)return null;
+  const ib=insideBar(b.slice(0,-1));if(!ib)return null;
+  const baby=b[n-2],last=b[n-1];if(!(last.c>baby.h))return null;
+  const kk=n-2-ib.babies,s=Math.max(0,kk-7);
+  return{m:ib.m,babies:ib.babies,cmp:last.c,ctx:b.slice(s),mi:kk-s,trig:baby.h}}
+function motherBrk(b){ // an inside bar (mother+babies) existed before the latest candle and the latest candle's close is now above the MOTHER high
+  const n=b.length;if(n<4)return null;
+  const ib=insideBar(b.slice(0,-1));if(!ib)return null;
+  const last=b[n-1];if(!(last.c>ib.m.h))return null;
+  const kk=n-2-ib.babies,s=Math.max(0,kk-7);
+  return{m:ib.m,babies:ib.babies,cmp:last.c,ctx:b.slice(s),mi:kk-s,trig:ib.m.h,mb:true}}
+function insideBar(b){
+  const n=b.length;if(n<3)return null;
+  const inside=(x,m)=>x.h<m.h&&x.l>m.l;
+  let k=n-2;if(!inside(b[n-1],b[k]))return null;
+  while(k-1>=0&&n-1-(k-1)<=6){const m=b[k-1];let all=true;for(let j=k;j<n;j++)if(!inside(b[j],m)){all=false;break}if(all)k--;else break}
+  const s=Math.max(0,k-7);
+  return{m:b[k],babies:n-1-k,cmp:b[n-1].c,ctx:b.slice(s),mi:k-s}}
+
+async function evalIB(sym){
+  const F=S.ib.f,B=S.ib.b,M=S.ib.m,rk={'1D':1,'1W':2,'1M':3},ser={};
+  for(const tf of new Set([...F,...B,...M]))ser[tf]=await series(sym,tf);
+  const fres=F.map(tf=>({tf,ib:insideBar(ser[tf])}));
+  if(F.length&&!(S.ib.fc==='all'?fres.every(x=>x.ib):fres.some(x=>x.ib)))return{ok:false};
+  const okF=fres.filter(x=>x.ib),outer=okF.length?okF.reduce((a,b)=>rk[b.tf]>rk[a.tf]?b:a):null;
+  const bres=B.map(tf=>{let ib=insideBrk(ser[tf]);
+    if(ib&&outer&&rk[tf]<rk[outer.tf]){const bf=ser[outer.tf][ser[outer.tf].length-1];if(!(ib.m.h<=bf.h&&ib.m.l>=bf.l))ib=null}
+    return{tf,ib}});
+  if(B.length&&!(S.ib.bc==='all'?bres.every(x=>x.ib):bres.some(x=>x.ib)))return{ok:false};
+  const mres=M.map(tf=>{let ib=motherBrk(ser[tf]);
+    if(ib&&outer&&rk[tf]<rk[outer.tf]){const bf=ser[outer.tf][ser[outer.tf].length-1];if(!(ib.m.h<=bf.h&&ib.m.l>=bf.l))ib=null}
+    return{tf,ib}});
+  if(M.length&&!(S.ib.mc==='all'?mres.every(x=>x.ib):mres.some(x=>x.ib)))return{ok:false};
+  const items=[...okF.map(x=>({role:'formed',tf:x.tf,ib:x.ib})),...bres.filter(x=>x.ib).map(x=>({role:'breakout',tf:x.tf,ib:x.ib})),...mres.filter(x=>x.ib).map(x=>({role:'mbreak',tf:x.tf,ib:x.ib}))];
+  return items.length?{ok:true,items}:{ok:false}}
+async function evalVol(sym){
+  const b=await series(sym,S.vtf),N=S.vol.n,n=b.length;
+  if(n<N+2)return{ok:false};
+  const last=b[n-1];let sum=0,cnt=0;
+  for(let i=n-1-N;i<n-1;i++){const v=b[i].v;if(v!=null&&v>=0){sum+=v;cnt++}}
+  const avg=cnt?sum/cnt:0;
+  if(!(avg>0)||last.v==null)return{ok:false};
+  const ratio=last.v/avg,green=last.c>last.o;
+  return{ok:ratio>=S.vol.mult&&(!S.vol.green||green),vol:{v:last.v,avg,ratio,green,n:N}}}
+const fvol=x=>x>=1e7?(x/1e7).toFixed(2)+' Cr':x>=1e5?(x/1e5).toFixed(2)+' L':x>=1e3?(x/1e3).toFixed(1)+' K':String(Math.round(x));
+
+// Stage 2 VCP / perfect flag (daily bars)
+function vcpCheck(d,P,tf){
+  const T=TFC[tf||'1D'],sc=T.sc,n=d.length;if(n<T.vmin)return null;
+  const rs=Math.sqrt(sc),fw=sc===1?60:Math.max(3,Math.round(60/sc)),pw=sc===1?80:Math.max(4,Math.round(80/sc)),vp=sc===1?50:Math.max(3,Math.round(50/sc));
+  const minb=sc===1?P.minb:Math.max(1,Math.ceil(P.minb/sc)),maxb=sc===1?P.maxb:Math.max(minb,Math.ceil(P.maxb/sc));
+  const l5=Math.max(1,Math.round(5/sc)),minPre=sc===1?10:Math.max(2,Math.round(10/sc)),minBd=sc===1?4:2,minHalf=sc===1?2:1;
+  const c=d.map(x=>x.c),h=d.map(x=>x.h),l=d.map(x=>x.l),v=d.map(x=>x.v||0),s50=smaArr(c,T.m1),s200=smaArr(c,T.m3),i=n-1;
+  const avg=(a,i0,i1)=>{if(i1<=i0)return 0;let s=0;for(let k=i0;k<i1;k++)s+=a[k];return s/(i1-i0)};
+  const rg=k=>(h[k]-l[k])/c[k]*100,avgR=(i0,i1)=>{let s=0;for(let k=i0;k<i1;k++)s+=rg(k);return i1>i0?s/(i1-i0):0};
+  // flag top = highest high of the last fw bars; base = bars after it
+  let hi=n-fw,hv=-Infinity;for(let k=n-fw;k<n;k++)if(h[k]>=hv){hv=h[k];hi=k}
+  const bd=n-1-hi;
+  let bl=Infinity;for(let k=hi+1;k<n;k++)if(l[k]<bl)bl=l[k];if(bl===Infinity)bl=l[hi];
+  const depth=(hv-bl)/hv*100;
+  // prior uptrend (pole): from the lowest low in the pw bars before the top
+  const ps=Math.max(0,hi-pw);let pl=Infinity,pi=ps;for(let k=ps;k<=hi;k++)if(l[k]<pl){pl=l[k];pi=k}
+  const pole=(hv-pl)/pl*100;
+  let path=0;for(let k=pi+1;k<=hi;k++)path+=Math.abs(c[k]-c[k-1]);
+  const er=path>0?Math.abs(c[hi]-c[pi])/path:0;
+  let worst=0;for(let k=pi+1;k<=hi;k++)worst=Math.min(worst,c[k]/c[k-1]-1);
+  // volume
+  const poleVol=avg(v,pi,hi+1),ps0=Math.max(0,pi-vp),preVol=pi-ps0>=minPre?avg(v,ps0,pi):avg(v,Math.max(0,n-vp*2-20),n);
+  let val50=0;for(let k=n-vp;k<n;k++)val50+=c[k]*v[k];val50/=vp;
+  // range contraction
+  const poleRg=avgR(pi,hi+1),baseRg=avgR(bd>0?hi+1:hi,n);let maxRg=0;for(let k=hi+1;k<n;k++)maxRg=Math.max(maxRg,rg(k));
+  // young trend: completed pullbacks since the stock last closed below the long SMA
+  const st0=T.m3-1;let st=st0;for(let k=n-1;k>=st0;k--){if(c[k]<s200[k]){st=k+1;break}}
+  const pb=.08*rs;let flags=0;if(st<hi){let runHi=c[st],dd=false;for(let k=st;k<hi;k++){if(c[k]>runHi){if(dd){flags++;dd=false}runHi=c[k]}else if((runHi-c[k])/runHi>=pb)dd=true}}
+  // volume contraction left to right
+  const half=Math.floor(bd/2);
+  const vc=bd>=minBd&&half>=minHalf&&avg(v,n-half,n)<avg(v,hi+1,hi+1+half)&&avg(v,n-l5,n)<avg(v,n-vp,n);
+  const s2=stage2(d,tf);
+  const R=[['Stage 2 uptrend',!!(s2&&s2.ok)],
+    ['Strong & smooth uptrend',pole>=P.pole&&er>=.25&&worst>=-.07*rs],
+    ['Good volume activity',poleVol>=1.1*preVol&&val50>=3e7*sc],
+    ['Orderly pullback',bd>0&&baseRg<=poleRg&&baseRg<=4.5*rs&&maxRg<=8*rs],
+    ['Base depth within limit',depth<=P.depth],
+    ['Constructive base',bd>=minb&&bd<=maxb&&c[i]>s50[i]&&c[i]>=(hv+bl)/2],
+    ['Young trend (1st/2nd flag)',flags<=1],
+    ['Volume contraction',vc]];
+  const pass=R.filter(x=>x[1]).length;
+  return{ok:pass>=P.req,pass,R,depth,pole,bd,flag:flags+1}}
+
+async function evalPivot(sym){
+  const r={ok:false,hits:[]},act=S.pr;
+  if(!act.length)return r;
+  const touch=S.pmode==='touch',sc={};
+  const ser=async tf=>sc[tf]||(sc[tf]=await series(sym,tf));
+  const val=async(o,sh)=>{const b=await ser(o.tf),i=b.length-1-o.off-sh;if(i<0)return null;
+    if(!isLvInd(o.ind))return{v:b[i][o.ind],bar:b[i]};
+    const src=isNext(o.ind)?b[i]:b[i-1];if(!src)return null;
+    if(isBox(o.ind)){const c=cprFrom(src);return{v:c.P,lo:c.lo,hi:c.hi,zone:true,bar:b[i]}}
+    return{v:levelsFrom(src)[lvKey(o.ind)],bar:b[i]}};
+  const zs=Z=>Z.zone?`${fmt(Z.lo)}–${fmt(Z.hi)}`:fmt(Z.v);
+  const passed=[];
+  for(const q of act){
+    const A=await val(q.l,0),B=await val(q.r,0),lP=!isLvInd(q.l.ind),rP=!isLvInd(q.r.ind);let ok=false;
+    if(A&&B&&A.v!=null&&B.v!=null&&(A.zone||B.zone||q.op==='btw')){const aZ=!!A.zone,bZ=!!B.zone,op=q.op;
+      if(op==='btw'){ok=bZ&&!aZ?(A.v>=B.lo&&A.v<=B.hi):aZ&&!bZ?(B.v>=A.lo&&B.v<=A.hi):aZ&&bZ?(A.lo>=B.lo&&A.hi<=B.hi):false}
+      else if(bZ&&!aZ){const X=(op==='xa'||op==='xb')?await val(q.l,1):null;
+        ok=op==='gte'?A.v>=B.hi:op==='gt'?A.v>B.hi:op==='lte'?A.v<=B.lo:op==='lt'?A.v<B.lo:op==='xa'?(!!X&&X.v<=B.hi&&A.v>B.hi):(!!X&&X.v>=B.lo&&A.v<B.lo)}
+      else if(aZ&&!bZ){const X=(op==='xa'||op==='xb')?await val(q.l,1):null;
+        ok=op==='gte'?A.lo>=B.v:op==='gt'?A.lo>B.v:op==='lte'?A.hi<=B.v:op==='lt'?A.hi<B.v:op==='xa'?(!!X&&X.lo<=B.v&&A.lo>B.v):(!!X&&X.hi>=B.v&&A.hi<B.v)}
+      else ok=op==='gte'?A.lo>=B.hi:op==='gt'?A.lo>B.hi:op==='lte'?A.hi<=B.lo:op==='lt'?A.hi<B.lo:false;
+      if(ok)r.hits.push({t:'rule',q,lv:A.v,rv:B.v,lvs:zs(A),rvs:zs(B),touch:false})}
+    else if(A&&B&&A.v!=null&&B.v!=null){const a=A.v,b=B.v;
+      if(q.op==='gte')ok=a>=b;else if(q.op==='lte')ok=a<=b;else if(q.op==='gt')ok=a>b;else if(q.op==='lt')ok=a<b;
+      else{
+        if(touch&&lP!==rP){const pb=lP?A.bar:B.bar,lv=lP?b:a;ok=pb.l<=lv&&lv<=pb.h}
+        else{let pa=a,pb2=b; // level vs price: the level stays fixed, price is compared with its previous candle
+          if(lP===rP){const X=await val(q.l,1),Y=await val(q.r,1);pa=X?X.v:null;pb2=Y?Y.v:null}
+          else if(lP){const X=await val(q.l,1);pa=X?X.v:null}
+          else{const Y=await val(q.r,1);pb2=Y?Y.v:null}
+          if(pa!=null&&pb2!=null)ok=q.op==='xa'?(pa<=pb2&&a>b):(pa>=pb2&&a<b)}}
+      if(ok)r.hits.push({t:'rule',q,lv:a,rv:b,touch:touch&&lP!==rP&&(q.op==='xa'||q.op==='xb')})}
+    passed.push(ok)}
+  const lvOk=S.comb==='any'?passed.some(Boolean):passed.every(Boolean);
+  if(!lvOk)r.hits=[];
+  r.ok=lvOk;
+  if(lvOk){
+    const po=act.map(q=>[q.l,q.r]).flat().find(o=>!isLvInd(o.ind)),cs=await ser(po?po.tf:'1D'),lv=[];
+    for(const tf of ALLTF){
+      try{await ser(tf)}catch(e){continue}
+      for(const k of ['L3','R3','S1','R1','PP']){
+        let o=null,pi=-1;act.forEach((q,i)=>{if(o)return;for(const x of [q.l,q.r])if(!o&&isLvInd(x.ind)&&lvKey(x.ind)===k&&x.tf===tf){o=x;pi=i}});
+        const oo=o||{tf,off:0,ind:'t'+k},g=await val(oo,0);if(!g)continue;
+        lv.push({k,tf,v:g.v,ind:oo.ind,hit:pi>=0&&passed[pi]})}}
+    for(const [i,q] of act.entries())for(const x of [q.l,q.r])if(isBox(x.ind)&&!lv.some(l=>l.k==='BC'&&l.tf===x.tf)){const g=await val(x,0);if(g&&g.zone){lv.push({k:'BC',tf:x.tf,v:g.lo,ind:x.ind,hit:passed[i]},{k:'TC',tf:x.tf,v:g.hi,ind:x.ind,hit:passed[i]})}}
+    r.map={bars:cs.slice(-14),cmp:cs[cs.length-1].c,lv}}
+  return r}
+
+async function evalMA(sym){
+  const r={ok:false,hits:[],vals:[]};
+  const cs=await series(sym,S.mtf);
+  if(cs.length<2)return r;
+  const n=cs.length,mk=S.msrc,last=cs[n-1][mk],prev=cs[n-2][mk];
+  let maOk=true;
+  for(const m of S.mas){if(m.mode==='off')continue;
+    const ms=await series(sym,m.tf);
+    const a=maValue(ms,m.type,m.n);
+    if(a==null){maOk=false;continue}
+    r.vals.push({s:m.type.toUpperCase()+m.n+' '+LTFS[m.tf],full:m.type.toUpperCase()+' '+m.n+' '+TFN[m.tf],v:a,id:m.id});
+    // Close = Latest Close timeframe chosen above; MA = the MA's own timeframe, type and period
+    const mode=m.mode;
+    const lb=cs[n-1],tch=S.mmode==='touch'&&(mode==='xa'||mode==='xb');
+    const ok=tch?(lb.l<=a&&a<=lb.h)
+            :mode==='xa'?(prev<=a&&last>a)
+            :mode==='xb'?(prev>=a&&last<a)
+            :mode==='gte'?(last>=a)
+            :mode==='lte'?(last<=a):false;
+    if(ok)r.hits.push({t:'ma',k:m.id,name:maName(m),v:a,mode,touch:tch,src:mk});else maOk=false}
+  r.ok=maOk;
+  return r}
+
+async function evalStock(st){
+  const sym=st.s,o={st,res:{},ok:false,n:0},act=activeScans();
+  const dly=await series(sym,'1D');
+  if(dly.length<2){o.err='data';return o}
+  o.price=dly[dly.length-1].c;o.chg=(o.price/dly[dly.length-2].c-1)*100;
+  if(BT.cutD){const raw=await base(sym,'d');if(raw.length&&raw[raw.length-1].t>dly[dly.length-1].t)o.since=(raw[raw.length-1].c/o.price-1)*100}
+  await Promise.all(act.map(async k=>{
+    if(k==='pivot')o.res.pivot=await evalPivot(sym);
+    else if(k==='ma')o.res.ma=await evalMA(sym);
+    else if(k==='s2'){const items=[],rs=[];for(const tf of S.s2.t){const b=tf==='1D'?dly:await series(sym,tf),x=stage2(b,tf),ok=!!(x&&x.ok);rs.push(ok);if(ok)items.push({tf,s2:x})}
+      o.res.s2={ok:rs.length>0&&(S.s2.c==='all'?rs.every(Boolean):rs.some(Boolean)),items}}
+    else if(k==='fvg'){const items=[],rs=[];
+      for(const tf of S.fvg.t){const b=await series(sym,tf);let x=fvgCheck(b,S.fvg,o.price);
+        if(x&&S.fvg.cc!=='off'){const cb=await series(sym,S.fvg.ct),n=cb.length,top=Math.max(...x.zs.map(z=>z.hi)),bot=Math.min(...x.zs.map(z=>z.lo));let ok=false;
+          if(n>=2){const c1=cb[n-1].c,c0=cb[n-2].c,cc=S.fvg.cc;
+            ok=cc==='xa'?(c0<=top&&c1>top):cc==='xb'?(c0>=bot&&c1<bot):cc==='gte'?c1>=top:cc==='lte'?c1<=bot:cc==='btw'?(c1>=bot&&c1<=top):(c1>top&&c0<=top&&cb.slice(Math.max(0,n-32),n-2).some(q=>q.c>top));
+            x.cl={c1,c0,top,bot,tf:S.fvg.ct}}
+          if(!ok)x=null}
+        rs.push(!!x);if(x)items.push({tf,x})}
+      o.res.fvg={ok:rs.length>0&&(S.fvg.c==='all'?rs.every(Boolean):rs.some(Boolean)),items}}
+    else if(k==='icpr'){const items=[],rs=[];
+      for(const tf of S.icpr.t){const b=await series(sym,tf),x=b.length>=FRI[S.icpr.p]?cprFrom(b[b.length-FRI[S.icpr.p]]):null;let ok=false,side='';
+        if(x){const lIn=x.L3>=x.lo&&x.L3<=x.hi,rIn=x.R3>=x.lo&&x.R3<=x.hi;
+          if(lIn&&!rIn){ok=true;side='bull'}else if(rIn&&!lIn){ok=true;side='bear'}
+          if(ok&&S.icpr.d!=='both'&&side!==S.icpr.d)ok=false}
+        if(ok&&S.icpr.cc!=='off'){const cb=await series(sym,S.icpr.ct),n=cb.length;ok=false;
+          if(n>=2){const c1=cb[n-1].c,c0=cb[n-2].c,cc=S.icpr.cc;
+            ok=cc==='xa'?(c0<=x.hi&&c1>x.hi):cc==='xb'?(c0>=x.lo&&c1<x.lo):cc==='gte'?c1>=x.hi:cc==='lte'?c1<=x.lo:(c1>=x.lo&&c1<=x.hi)}}
+        rs.push(ok);if(ok)items.push({tf,x,side})}
+      o.res.icpr={ok:rs.length>0&&(S.icpr.c==='all'?rs.every(Boolean):rs.some(Boolean)),items}}
+    else if(k==='ib')o.res.ib=await evalIB(sym);
+    else if(k==='vol')o.res.vol=await evalVol(sym);
+    else if(k==='vcp'){const items=[],rs=[];for(const tf of S.vcpt.t){const b=tf==='1D'?dly:await series(sym,tf),x=vcpCheck(b,S.vcp,tf),ok=!!(x&&x.ok);rs.push(ok);if(ok)items.push({tf,v:Object.assign(x,{cx:b.slice(-(x.bd+13))})})}
+      o.res.vcp={ok:rs.length>0&&(S.vcpt.c==='all'?rs.every(Boolean):rs.some(Boolean)),items}}}));
+  o.n=act.filter(k=>o.res[k]&&o.res[k].ok).length;
+  o.ok=S.scomb==='all'?o.n===act.length:o.n>0;
+  return o}
+
+// ---------- universe ----------
+function parseCSV(t){return t.split(/\r?\n/).filter(l=>l.trim()).map(l=>{const o=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===','&&!q){o.push(c.trim());c=''}else c+=ch}o.push(c.trim());return o})}
+const NOTSTK=new Set(['NIFTY','BANKNIFTY','FINNIFTY','MIDCPNIFTY','NIFTYNXT50','SYMBOL']);
+async function loadUniverse(force){
+  const us=$('#ustat');
+  let c;try{c=JSON.parse(localStorage.cps_uni||'null')}catch(e){}
+  if(!force&&c&&Date.now()-c.ts<6048e5){STK=c.d;us.textContent=`Stock list: ${Object.keys(STK).length} stocks (saved)`;return}
+  const d={};const bad=[];let okc=0;
+  for(const[k,alts]of Object.entries(LISTS)){
+    let done=false;
+    for(const urls of alts){
+      if(done)break;
+      try{
+        us.textContent='Loading: '+k+' …';
+        const part={};
+        for(const u of urls){
+          const r=await fetch(px(u));if(!r.ok)throw 0;
+          const rows=parseCSV(await r.text());
+          const hd=rows.findIndex(r=>r.some(x=>/^symbol$/i.test(x)));if(hd<0)throw 0;
+          const H=rows[hd].map(x=>x.trim().toUpperCase());
+          const iS=H.indexOf('SYMBOL'),iN=H.findIndex(x=>x==='COMPANY NAME'||x==='NAME OF COMPANY'||x==='UNDERLYING'),iI=H.indexOf('INDUSTRY'),iR=H.indexOf('SERIES');
+          let n=0;
+          for(const r of rows.slice(hd+1)){
+            const s=(r[iS]||'').trim();if(!s||NOTSTK.has(s)||/\s/.test(s))continue;
+            if(k==='all'&&iR>=0&&(r[iR]||'').trim()!=='EQ')continue;
+            const o=part[s]||(part[s]={n:'',sec:''});
+            if(!o.n&&iN>=0)o.n=r[iN]||s;
+            if(iI>=0&&r[iI]&&!o.sec)o.sec=ALIAS[r[iI]]||r[iI];
+            n++}
+          if(!n)throw 0}
+        for(const[s,v]of Object.entries(part)){
+          const o=d[s]||(d[s]={n:'',sec:'',f:[]});
+          if(!o.n)o.n=v.n;if(!o.sec)o.sec=v.sec;
+          if(!o.f.includes(k))o.f.push(k)}
+        done=true;okc++}catch(e){}
+    }
+    if(!done)bad.push(k)}
+  if(!okc){FALLBACK.forEach(([s,n,sec])=>d[s]={n,sec,f:['nifty50','nifty200','nifty500','fno','all']});
+    us.textContent='⚠ NSE lists not found, running on the built-in Nifty 50 only. Enter the Worker URL and tap 🔄.'}
+  else us.textContent=`Stock list: ${Object.keys(d).length} stocks${bad.length?' · not found: '+bad.join(', '):''}`;
+  Object.values(d).forEach(o=>{if(!o.sec)o.sec='Unclassified'});
+  STK=d;if(okc)try{localStorage.cps_uni=JSON.stringify({ts:Date.now(),d})}catch(e){}}
+function universe(){return Object.entries(STK).filter(([s,o])=>o.f.includes(S.uni)).map(([s,o])=>({s,n:o.n||s,sec:o.sec}))}
+
+// ---------- UI ----------
+const fmt=n=>n==null?'-':n.toLocaleString('en-IN',{maximumFractionDigits:2});
+const pct=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const chip=(g,v,l,on,cls='')=>`<button class="chip ${cls} ${on?'on':''}" data-g="${g}" data-v="${v}">${l}</button>`;
+const drawMAs=()=>drawControls();
+function drawPresets(){
+  const el=$('#plist');if(!el)return;
+  el.innerHTML=PR.length?PR.map((p,i)=>`<div class="prow ${p.d?'dflt':''}"><button class="chip" data-p="load" data-i="${i}">${esc(p.n)}</button><button class="ib" data-p="upd" data-i="${i}">💾 Update</button><button class="ib" data-p="def" data-i="${i}">${p.d?'⭐':'☆'}</button><button class="ib" data-p="del" data-i="${i}">🗑</button></div>`).join(''):'<div class="note">No saved settings yet. Pick your settings below and tap 💾.</div>'}
+const openUI=new Set();
+const dd=(attrs,opts,cur,cls='')=>`<div class="ui-dd ${cls}"><select ${attrs}>${opts.map(([v,l])=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`;
+const fld=(lab,inner)=>`<div class="ui-fld"><div class="ui-lab">${lab}</div>${inner}</div>`;
+const chipsRow=(g,opts,sel)=>`<div class="chips">${opts.map(([v,l])=>chip(g,v,l,sel.includes(v))).join('')}</div>`;
+const ANYALL=[['any','Any (OR)'],['all','All (AND)']];
+const info=(key,title,html)=>`<div class="ui-info ${openUI.has(key)?'ui-open':''}"><div class="ui-ah" data-tg="${key}"><span>ⓘ</span><b>${title}</b><span class="ui-chev">▾</span></div>${openUI.has(key)?`<div class="ui-ab">${html}</div>`:''}</div>`;
+const tfShort=a=>a.length?a.map(t=>LTFS[t]).join(', '):'–';
+const MSYM={xa:'▲',xb:'▼',gte:'≥',lte:'≤'};
+function summ(k){
+  if(k==='pivot')return S.pr.length?`${S.pr.length} rule${S.pr.length>1?'s':''}${S.pr.length>1?' · '+(S.comb==='all'?'AND':'OR'):''} · ${ruleTxt(S.pr[0]).replace(/\s+/g,' ')}${S.pr.length>1?' …':''}`:'Tap to add rules';
+  if(k==='ma'){const a=S.mas.filter(m=>m.mode!=='off').map(m=>`${maName(m)} ${MSYM[m.mode]}`);return a.length?a.join(' · '):'Tap to set MA conditions'}
+  if(k==='fvg')return S.fvg.k.length&&S.fvg.t.length?`${S.fvg.k.map(q=>FZK.find(z=>z[0]===q)[1].replace('Bullish','Bull').replace('Bearish','Bear').replace('Order Block','OB')).join(' + ')} · ${tfShort(S.fvg.t)}${S.fvg.cc!=='off'?' · Close '+({xa:'▲',xb:'▼',gte:'≥',lte:'≤',btw:'⟷',rt:'↻▲'})[S.fvg.cc]:''}${S.fvg.t.length>1?' · '+(S.fvg.c==='all'?'AND':'OR'):''}`:'Pick zones and timeframes';
+  if(k==='icpr')return S.icpr.t.length?`${S.icpr.d==='bull'?'Bullish':S.icpr.d==='bear'?'Bearish':'Bull+Bear'}${S.icpr.cc!=='off'?' · Close '+({xa:'▲',xb:'▼',gte:'≥',lte:'≤',btw:'⟷'})[S.icpr.cc]+' CPR':''} · ${tfShort(S.icpr.t)} · ${S.icpr.c==='all'?'AND':'OR'} · ${S.icpr.p==='next'?'Tomorrow':S.icpr.p==='cur'?'Current':'Previous'}`:'Pick a timeframe';
+  if(k==='s2')return S.s2.t.length?`${tfShort(S.s2.t)} · ${S.s2.c==='all'?'AND':'OR'}`:'Pick a timeframe';
+  if(k==='ib'){const p=[];if(S.ib.f.length)p.push('Formed '+tfShort(S.ib.f));if(S.ib.b.length)p.push('Baby brk '+tfShort(S.ib.b));if(S.ib.m.length)p.push('Mother brk '+tfShort(S.ib.m));return p.length?p.join(' · '):'Pick a timeframe'}
+  if(k==='vcp')return S.vcpt.t.length?`${tfShort(S.vcpt.t)} · ${S.vcpt.c==='all'?'AND':'OR'} · ${S.vcp.req} of 8 rules`:'Pick a timeframe';
+  if(k==='vol')return `${(CTF.find(x=>x[0]===S.vtf)||[0,S.vtf])[1]} · ${S.vol.mult}× · avg ${S.vol.n}`;
+  return ''}
+const SICON={pivot:'🎯',ma:'📉',s2:'🚀',ib:'🕯️',vcp:'🚩',vol:'🔊',icpr:'🧲',fvg:'🧱'};
+function maRows(){
+  return S.mas.map(m=>{const o=openMA.has(m.id);
+    return `<div class="ui-sub ${m.mode!=='off'?'on':''} ${o?'ui-open':''}"><div class="ui-ah" data-m="tog" data-id="${m.id}"><b>${maName(m)}<small>${m.mode==='off'?'Off':MAT[m.mode]}</small></b><span class="ui-chev">▾</span></div>${o?`<div class="ui-ab">
+${fld('Condition',dd(`data-m="mode" data-id="${m.id}"`,MAOPT,m.mode))}
+<div class="ui-grid">${fld('Type',dd(`data-m="type" data-id="${m.id}"`,MATYPES,m.type))}${fld('Period (candles)',`<input type="number" inputmode="numeric" min="2" max="500" value="${m.n}" data-m="n" data-id="${m.id}">`)}</div>
+${fld('MA chart timeframe',dd(`data-m="tf" data-id="${m.id}"`,MATF,m.tf))}
+<div class="ui-row2"><button class="ib" data-m="del" data-id="${m.id}">🗑 Remove this MA</button></div></div>`:''}</div>`}).join('')}
+const openPR=new Set();
+function sideBlock(q,sd,title){const o=q[sd],id=q.id,isL=isLvInd(o.ind);
+  return `<div class="ui-lab" style="margin-top:8px">${title}</div>
+${fld('Indicator',dd(`data-pr="${sd}.ind" data-id="${id}"`,INDALL,o.ind))}
+<div class="ui-grid">${fld('Timeframe',dd(`data-pr="${sd}.tf" data-id="${id}"`,isL?LTF:CTF,o.tf))}${fld('Candle',dd(`data-pr="${sd}.off" data-id="${id}"`,Array.from({length:13},(_,n)=>[n,offLab(o.tf,n)]),o.off))}</div>`}
+function levelBlocks(){
+  return S.pr.map((q,i)=>{const o=openPR.has(q.id);
+    return `<div class="ui-sub on ${o?'ui-open':''}"><div class="ui-ah" data-pr="tog" data-id="${q.id}"><span class="ui-dot" style="background:#a78bfa"></span><b>Rule ${i+1}<small>${ruleTxt(q)}</small></b><span class="ui-chev">▾</span></div>${o?`<div class="ui-ab">
+${sideBlock(q,'l','LEFT SIDE')}
+${fld('Operation',dd(`data-pr="op" data-id="${q.id}"`,LCOND.map(v=>[v,(v==='xa'?'▲ ':v==='xb'?'▼ ':'')+LCN[v]]),q.op))}
+${sideBlock(q,'r','RIGHT SIDE')}
+<div class="ui-row2"><button class="ib" data-pr="del" data-id="${q.id}">🗑 Remove this rule</button></div></div>`:''}</div>`}).join('')}
+function scanBody(k){
+  if(k==='pivot')return `
+<div class="note">Build each rule like a sentence: <b>[Timeframe » Indicator] [Operation] [Timeframe » Indicator]</b>. Example: Daily » Close ▲ Crossed above Monthly » Tomorrow Camarilla L3.</div>
+${fld('Crossed Above / Below match',dd('data-g="pmode"',[['cross','Crossed (price moves from one side to the other)'],['touch','Touching (current candle trades through the level)']],S.pmode))}
+<div class="ui-lab" style="margin-top:12px">RULES · tap a rule to edit it</div>
+${levelBlocks()}
+<div class="ui-row2"><button class="ib" data-pr="add">➕ Add rule</button></div>
+${fld('Between the rules',dd('data-g="comb"',[['any','Any rule matches (OR)'],['all','All rules must match (AND)']],S.comb))}
+${info('i-pv','What the names mean','<b>CPR Box / Tomorrow CPR Box</b> = the zone between BC and TC (BC = (High+Low)/2, TC = 2×Pivot − BC) of the current / next period. With a box: ≥ or &gt; = above the box, ≤ or &lt; = below the box, Crossed Above / Below = crosses its top / bottom edge, <b>⟷ In between</b> = inside the box. Example: Tomorrow Camarilla L3 ⟷ In between Tomorrow CPR Box = bullish Inside Camarilla CPR (use R3 for bearish).<br><b>Close / Open / High / Low</b> = that candle\'s price on the timeframe you pick; "Candle" lets you use an older candle (for example 1 month ago).<br><b>Camarilla L3 / R3, Pivot S1 / R1</b> = the level that applies to the CURRENT period (calculated from the previous candle).<br><b>Tomorrow Camarilla L3 …</b> = the level for the NEXT period (calculated from the latest candle).<br>"1 month ago » Camarilla L3" = the level that applied one month back.<br>Crossed Above/Below with a level: the level stays fixed and the price is compared with its previous candle.')}`;
+  if(k==='ma')return `
+${fld('Latest Close timeframe',dd('data-g="mtf"',CTF,S.mtf))}
+<div class="ui-grid">${fld('Match when',dd('data-g="mmode"',[['cross','Crossed'],['touch','Touching MA']],S.mmode))}${fld('Price used',dd('data-g="msrc"',SRCK.map(x=>[x,SRCN[x]]),S.msrc))}</div>
+<div class="note">Match when applies to Crossed Above / Below conditions. The price is taken from the Latest Close timeframe; each MA has its own type, period and timeframe. All MAs with a condition must match together.</div>
+<div class="ui-lab" style="margin-top:12px">MOVING AVERAGES</div>
+${maRows()}
+<div class="ui-row2"><button class="ib" data-m="add">➕ Add another MA</button></div>`;
+  if(k==='icpr')return `
+${fld('Timeframes (tap one or more)',chipsRow('icprt',LTF,S.icpr.t))}
+${fld('Between timeframes',dd('data-g="icprc"',ANYALL,S.icpr.c))}
+${fld('Latest Close condition vs the CPR box',dd('data-g="icprcc"',[['off','Off (no close condition)'],['xa','▲ Crossed Above the CPR'],['xb','▼ Crossed Below the CPR'],['gte','≥ Greater than or equal (above the CPR)'],['lte','≤ Less than or equal (below the CPR)'],['btw','⟷ In between the CPR (BC–TC)']],S.icpr.cc))}
+${S.icpr.cc!=='off'?fld('Latest Close timeframe',dd('data-g="icprct"',CTF,S.icpr.ct)):''}
+${fld('Signal',dd('data-g="icprd"',[['both','Both: Bullish + Bearish Camarilla CPR'],['bull','Bullish Camarilla CPR (L3 inside CPR)'],['bear','Bearish Camarilla CPR (R3 inside CPR)']],S.icpr.d))}
+${fld('CPR / levels of',dd('data-g="icprp"',[['next','Tomorrow (next period)'],['cur','Current period'],['prev','Previous period']],S.icpr.p))}
+${info('i-icpr','How Inside Camarilla CPR works','For each chosen timeframe the NEXT period\'s levels are calculated from the latest candle: Pivot = (H+L+C)/3, BC = (H+L)/2, TC = 2×Pivot − BC. The CPR is the zone between BC and TC.<br><b style="color:#22c55e">Bullish box:</b> Camarilla L3 lies inside the CPR (between BC and TC, close to the Pivot).<br><b style="color:#ef4444">Bearish box:</b> Camarilla R3 lies inside the CPR.<br>L3 and R3 together can never both fit inside a CPR (L3–R3 is always wider than BC–TC), so one of them inside is the signal. The match is exact: the level must lie between BC and TC.')}`;
+  if(k==='fvg')return `
+${fld('Zones to find (tap one or more — if you pick several, ALL must be present and close to each other)',chipsRow('fvgk',FZK,S.fvg.k))}
+${fld('Timeframes (tap one or more)',chipsRow('fvgt',MATF,S.fvg.t))}
+${fld('Latest Close condition vs the zones',dd('data-g="fvgcc"',[['off','Off (no close condition)'],['btw','⟷ In between the zones (inside FVG / OB)'],['xa','▲ Crossed Above the zones (top)'],['rt','▲ Retest bounce: went above, came back, crossing up again'],['xb','▼ Crossed Below the zones (bottom)'],['gte','≥ Above the zones (≥ top)'],['lte','≤ Below the zones (≤ bottom)']],S.fvg.cc))}
+${S.fvg.cc!=='off'?fld('Latest Close timeframe',dd('data-g="fvgct"',CTF,S.fvg.ct)):''}
+${S.fvg.t.length>1?fld('Between timeframes',dd('data-g="fvgc"',ANYALL,S.fvg.c)):''}
+${S.fvg.k.length>1?fld('Max gap between the zones',dd('data-g="fvgg"',[[0,'Touching / overlapping only'],[0.5,'Within 0.5% of price'],[1,'Within 1% of price'],[2,'Within 2% of price'],[3,'Within 3% of price']],S.fvg.g)):''}
+${fld('Look back (candles)',dd('data-g="fvgn"',[[5,'Last 5 candles'],[10,'Last 10 candles'],[20,'Last 20 candles'],[30,'Last 30 candles'],[50,'Last 50 candles']],S.fvg.n))}
+${info('i-fvg','How FVG + Order Block works','<b>Bullish FVG</b> (Fair Value Gap): in 3 candles, the 3rd candle\'s low is above the 1st candle\'s high — the gap between them is the zone. <b>Bearish FVG</b>: the 3rd candle\'s high is below the 1st candle\'s low.<br><b>Bullish Order Block</b>: the last red candle before a strong green candle (body at least 2× the recent average) that closes above that red candle\'s high. <b>Bearish Order Block</b>: the last green candle before a strong red candle (body at least 2× the recent average) that closes below that green candle\'s low.<br>Only ACTIVE zones count: a FVG that price has fully filled, or an Order Block that price has closed through, is ignored.<br>Pick one zone type to find it alone. Pick several (e.g. Bullish FVG + Bullish Order Block) and a stock shows only when ALL of them are present and sit close together (gap within your limit).')}`;
+  if(k==='s2')return `
+${fld('Timeframes (tap one or more)',chipsRow('s2t',MATF,S.s2.t))}
+${fld('Between timeframes',dd('data-g="s2c"',ANYALL,S.s2.c))}
+${info('i-s2','How Stage 2 works','Any (OR) = at least one chosen timeframe passes; All (AND) = every chosen timeframe passes. Daily uses SMA 50 / 150 / 200 and a 252-bar year. Weekly uses the same periods in weeks (SMA 10 / 30 / 40, 52 weeks). Monthly uses SMA 3 / 7 / 10 and 12 months.<br>Rules: (1) Close above SMA 150 and SMA 200. (2) SMA 150 above SMA 200. (3) SMA 200 rising versus 1 month ago. (4) SMA 50 above SMA 150 and SMA 200. (5) Close above SMA 50. (6) Close at least 30% above the 52-week low. (7) Close within 25% of the 52-week high.')}`;
+  if(k==='ib')return `
+${fld('1 · Inside bar formed on',chipsRow('ibf',MATF,S.ib.f))}
+${fld('Between those timeframes',dd('data-g="ibfc"',ANYALL,S.ib.fc))}
+${fld('2 · Baby-candle breakout of an inside bar on',chipsRow('ibb',MATF,S.ib.b))}
+${fld('Between those timeframes',dd('data-g="ibbc"',ANYALL,S.ib.bc))}
+${fld('3 · Mother-candle high breakout on',chipsRow('ibm',MATF,S.ib.m))}
+${fld('Between those timeframes',dd('data-g="ibmc"',ANYALL,S.ib.mc))}
+<div class="note">Leave a step with no timeframe to skip that check.</div>
+${info('i-ib','How Inside Bar works','Mother candle = the bigger candle. Baby candle(s) = the latest candle(s) completely inside the mother\'s high and low.<br><b>1. Formed:</b> the timeframe\'s latest candle is an inside bar right now.<br><b>2. Breakout:</b> on that timeframe a mother + baby inside bar had formed on the previous candle(s) and the current price is now above the baby\'s high.<br><b>3. Mother High Breakout:</b> a mother + baby inside bar had formed on the previous candle(s) and the current price has now moved above the MOTHER candle\'s high (a stronger breakout than the baby high).<br>If you pick more than one step, each breakout inside bar (for example Daily or Weekly) must lie completely inside the range of the formed bigger-timeframe inside bar (for example Monthly). Tip: add Stage 2 / Stage 2 VCP with "All scans must match (AND)" to see only those stocks.')}`;
+  if(k==='vcp')return `
+${fld('Timeframes (tap one or more)',chipsRow('vcpt',MATF,S.vcpt.t))}
+<div class="ui-grid">${fld('Between timeframes',dd('data-g="vcpc"',ANYALL,S.vcpt.c))}${fld('Rules required to pass',dd('data-g="vreq"',[8,7,6,5].map(n=>[n,n+' of 8']),S.vcp.req))}</div>
+<div class="ui-grid">${[['pole','Min prior run-up % (pole)'],['depth','Max base depth %'],['minb','Min base days'],['maxb','Max base days']].map(([x,l])=>fld(l,`<input type="number" inputmode="decimal" data-vp="${x}" value="${S.vcp[x]}">`)).join('')}</div>
+${info('i-vcp','How Stage 2 VCP works','Weekly and Monthly use the same rules with all bar counts scaled to the timeframe (for example a 5-day base becomes 1 week); on Monthly there are very few bars, so treat it as a rough guide.<br>Rules: (1) Stage 2 uptrend. (2) Strong and smooth prior uptrend. (3) Good volume activity. (4) Orderly pullback, no loose or wide moves. (5) Base not deeper than the max depth. (6) Constructive base: length in range, close above SMA 50 and in the upper half. (7) Young trend: 1st or 2nd flag only. (8) Volume contracting in the base. "Rules required to pass" lets you loosen the match (8 of 8 is the strictest).')}`;
+  if(k==='vol')return `
+${fld('Latest candle timeframe',dd('data-g="vtf"',CTF,S.vtf))}
+<div class="ui-grid">${fld('Spike size (× average)',dd('data-g="vmult"',[1,1.5,2,3,5].map(m=>[m,m+'×']),S.vol.mult))}${fld('Average volume period',`<input type="number" inputmode="numeric" data-vv="n" value="${S.vol.n}">`)}</div>
+${fld('Candle colour',dd('data-g="vgreen"',[[0,'Any'],[1,'Green only (close > open)']],S.vol.green?1:0))}
+${info('i-vol','How Volume Spike works','Latest candle volume ÷ average volume of the previous N candles (SMA, the latest candle is not included). For a candle that is still forming (15 min, 1 hour, today\'s Daily) the volume so far is counted, so a spike may appear later in the candle.')}`;
+  return ''}
+function drawControls(){drawPresets();
+  const warn=S.scans.includes('pivot')&&!anyLv()?'Pivot Scan: add at least one level rule.':S.scans.includes('ma')&&!anyMA()?'MA Scan: set a condition on at least one MA.':S.scans.includes('ib')&&!(S.ib.f.length||S.ib.b.length||S.ib.m.length)?'Inside Bar: pick at least one timeframe in step 1, 2 or 3.':S.scans.includes('fvg')&&!(S.fvg.t.length&&S.fvg.k.length)?'FVG + Order Block: pick at least one zone type and one timeframe.':S.scans.includes('icpr')&&!S.icpr.t.length?'Inside Camarilla CPR: pick at least one timeframe.':S.scans.includes('s2')&&!S.s2.t.length?'Stage 2: pick at least one timeframe.':S.scans.includes('vcp')&&!S.vcpt.t.length?'Stage 2 VCP: pick at least one timeframe.':'';
+  const tip=S.scans.length>1?(S.scomb==='all'?'Showing only stocks that match ALL selected scans.':'Showing stocks that match ANY selected scan. Stocks matching several scans are marked ★ and listed first.'):'';
+  $('#builder').innerHTML=`
+<div class="ui-card ui-top"><div class="ui-body">
+<div class="ui-grid">${fld('Universe',dd('data-g="uni"',UNI,S.uni))}${fld('Results view',dd('data-g="view"',[['sector','Sector-wise'],['list','List']],S.view))}</div>
+${fld('When more than one scan is switched on',dd('data-g="scomb"',[['any','Any scan matches (OR)'],['all','All scans must match (AND)']],S.scomb))}
+${tip?`<div class="note">${tip}</div>`:''}
+<div class="ui-lab" style="margin-top:14px">⏪ BACKTEST (optional)</div>
+<div class="ui-grid"><div class="ui-fld"><div class="ui-lab">Date</div><input type="date" data-bt="d" value="${BT.d}" max="${new Date(Date.now()+19800000).toISOString().slice(0,10)}"></div>
+<div class="ui-fld"><div class="ui-lab">Time (1 min–1 hour only)</div><input type="time" data-bt="t" value="${BT.t}" ${BT.d?'':'disabled'}></div></div>
+${BT.d?`<div class="ui-row2"><button class="ib" data-bt="clear">✖ Clear backtest (back to live)</button></div>`:''}
+<div class="note">${BT.d?'Showing what the scan would have shown at the close of that day. Time is needed only for 1 min–1 hour candles (blank = day close). Intraday history is limited by Yahoo: 1 min ≈ 7 days, 5/15/30 min ≈ 60 days, 1 hour ≈ 2 years; older dates show errors. Stock list is today\'s list. Backtest is not saved: reopening the app returns to live.':'Leave empty for live. Pick a past date to see which stocks matched on that day. Daily/Weekly/Monthly scans need only the date.'}</div>
+</div></div>
+${warn?`<div class="ui-warn">⚠ ${warn}</div>`:''}
+`+SCANS.map(([k,l])=>{const on=S.scans.includes(k),o=openUI.has('c-'+k);
+  return `<div class="ui-card ${on?'on':''} ${o?'ui-open':''}"><div class="ui-head" data-tg="c-${k}"><div class="ui-ico">${SICON[k]}</div><div class="ui-tt"><b>${l}</b><small>${on?summ(k):'Off · tap the switch to use this scan'}</small></div><button class="ui-sw ${on?'on':''}" data-g="scan" data-v="${k}" aria-label="Switch ${l} on or off"></button><span class="ui-chev">▾</span></div>${o?`<div class="ui-body">${scanBody(k)}</div>`:''}</div>`}).join('');
+  $('#worker').value=S.worker||'';$('#auto').value=S.auto||'0'}
+function applyG(g,v,b){
+  if(g==='scan'){const i=S.scans.indexOf(v);if(i<0){S.scans.push(v);openUI.add('c-'+v)}else S.scans.splice(i,1)}
+  else if(g==='ibf'||g==='ibb'||g==='ibm'){const a=S.ib[g==='ibf'?'f':g==='ibb'?'b':'m'],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+  else if(g==='s2t'||g==='vcpt'){const a=S[g==='s2t'?'s2':'vcpt'].t,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+  else if(g==='icprt'){const a=S.icpr.t,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+  else if(g==='icprc')S.icpr.c=v;
+  else if(g==='icprp')S.icpr.p=v;
+  else if(g==='fvgk'||g==='fvgt'){const a=S.fvg[g==='fvgk'?'k':'t'],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+  else if(g==='fvgc')S.fvg.c=v;
+  else if(g==='fvgcc')S.fvg.cc=v;
+  else if(g==='fvgct')S.fvg.ct=v;
+  else if(g==='fvgg')S.fvg.g=+v;
+  else if(g==='fvgn')S.fvg.n=+v;
+  else if(g==='icprd')S.icpr.d=v;
+  else if(g==='icprcc')S.icpr.cc=v;
+  else if(g==='icprct')S.icpr.ct=v;
+  else if(g==='s2c')S.s2.c=v;
+  else if(g==='vcpc')S.vcpt.c=v;
+  else if(g==='ibmc')S.ib.mc=v;
+  else if(g==='ibfc')S.ib.fc=v;
+  else if(g==='ibbc')S.ib.bc=v;
+  else if(g==='vreq')S.vcp.req=+v;
+  else if(g==='vmult')S.vol.mult=+v;
+  else if(g==='vgreen')S.vol.green=+v;
+  else S[g]=v;
+  fixS();save();drawControls();g==='view'?render():queueScan()}
+let qt;const queueScan=()=>{clearTimeout(qt);qt=setTimeout(scan,250)};
+document.addEventListener('click',e=>{
+  const pr=e.target.closest('[data-pr]');
+  if(pr&&pr.tagName!=='SELECT'){const a=pr.dataset.pr,id=pr.dataset.id,q=S.pr.find(x=>x.id===id);
+    if(a==='add'){const nid='r'+Date.now().toString(36),l=S.pr[S.pr.length-1];S.pr.push(l?Object.assign(JSON.parse(JSON.stringify(l)),{id:nid}):{id:nid,l:{tf:'1D',off:0,ind:'c'},op:'xa',r:{tf:'1M',off:0,ind:'tL3'}});openPR.add(nid);save();drawControls();queueScan();return}
+    if(a==='tog'){openPR.has(id)?openPR.delete(id):openPR.add(id);drawControls();return}
+    if(a==='del'&&q){S.pr=S.pr.filter(x=>x!==q);openPR.delete(id);save();drawControls();queueScan();return}
+    return}
+  const cb=e.target.closest('[data-bt="clear"]');if(cb){setBT('','');drawControls();queueScan();return}
+  const mb=e.target.closest('[data-m]');
+  if(mb){const id=mb.dataset.id,a=mb.dataset.m,m=S.mas.find(x=>x.id===id);
+    if(a==='add'){const nid='m'+Date.now().toString(36);S.mas.push({id:nid,type:'sma',n:20,tf:'1D',mode:'off'});openMA.add(nid);save();drawControls();return}
+    if(a==='tog'){openMA.has(id)?openMA.delete(id):openMA.add(id);drawMAs()}
+    else if(m&&a==='type'){m.type=mb.dataset.v;save();drawMAs();if(m.mode!=='off')queueScan()}
+    else if(m&&a==='tf'){m.tf=mb.dataset.v;save();drawMAs();if(m.mode!=='off')queueScan()}
+    else if(m&&a==='del'){if(confirm('Remove '+maName(m)+'?')){S.mas=S.mas.filter(x=>x!==m);openMA.delete(id);save();drawMAs();queueScan()}}
+    return}
+  const pb=e.target.closest('[data-p]');
+  if(pb){const i=+pb.dataset.i,a=pb.dataset.p,p=PR[i];
+    if(a==='load'&&p){applyP(p);drawControls();queueScan();window.scrollTo({top:0,behavior:'smooth'})}
+    else if(a==='upd'&&p){if(confirm('Overwrite "'+p.n+'" with the current settings?')){p.s=snap();savePR();drawPresets()}}
+    else if(a==='def'&&p){const was=p.d;PR.forEach(x=>x.d=false);p.d=!was;savePR();drawPresets()}
+    else if(a==='del'&&p){if(confirm('Delete "'+p.n+'"?')){PR.splice(i,1);savePR();drawPresets()}}
+    return}
+  const b=e.target.closest('[data-g]');
+  if(b&&b.tagName!=='SELECT'){applyG(b.dataset.g,b.dataset.v,b);return}
+  const tg=e.target.closest('[data-tg]');
+  if(tg){const k=tg.dataset.tg;openUI.has(k)?openUI.delete(k):openUI.add(k);drawControls();return}
+  const h=e.target.closest('[data-sec]');
+  if(h){const k=h.dataset.sec;openSec.has(k)?openSec.delete(k):openSec.add(k);render();return}
+  const t=e.target.closest('[data-tool]');
+  if(t&&t.dataset.tool==='copy'){const l=[...results.values()].filter(r=>r.ok).map(r=>'NSE:'+r.st.s.replace(/[&-]/g,'_')).join(',');navigator.clipboard&&navigator.clipboard.writeText(l);t.textContent='✅ Copied'}
+  if(t&&t.dataset.tool==='all'){const secs=new Set([...document.querySelectorAll('[data-sec]')].map(x=>x.dataset.sec));const allOpen=[...secs].every(x=>openSec.has(x));secs.forEach(x=>allOpen?openSec.delete(x):openSec.add(x));render()}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset&&t.dataset.pr&&t.tagName==='SELECT'){const q=S.pr.find(x=>x.id===t.dataset.id);if(q){const pth=t.dataset.pr,v=t.value;
+    if(pth==='op')q.op=v;else{const[sd,f]=pth.split('.');q[sd][f]=f==='off'?+v:v;if(f==='ind'&&isLvInd(v)&&!LTF.some(x=>x[0]===q[sd].tf))q[sd].tf='1D'}
+    fixS();save();drawControls();queueScan()}return}
+  if(t.dataset&&t.dataset.bt){if(t.dataset.bt==='d')setBT(t.value,BT.t);else setBT(BT.d,t.value);drawControls();queueScan();return}
+  if(t.tagName==='SELECT'&&t.dataset.g){applyG(t.dataset.g,t.value,t);return}
+  if(t.dataset.vv){S.vol[t.dataset.vv]=+t.value;fixS();save();drawControls();queueScan();return}
+  if(t.dataset.vp){S.vcp[t.dataset.vp]=+t.value;fixS();save();drawControls();queueScan();return}
+  const id=t.dataset.id,a=t.dataset.m;if(!a||!id)return;const m=S.mas.find(x=>x.id===id);if(!m)return;
+  if(a==='mode'){m.mode=t.value;save();drawMAs();queueScan()}
+  else if(a==='type'){m.type=t.value;save();drawMAs();if(m.mode!=='off')queueScan()}
+  else if(a==='tf'){m.tf=t.value;save();drawMAs();if(m.mode!=='off')queueScan()}
+  else if(a==='n'){m.n=Math.round(cl(t.value,2,500,m.n));save();drawMAs();if(m.mode!=='off')queueScan()}});
+$('#jump').onclick=()=>{const el=$('#status');el&&el.scrollIntoView({behavior:'smooth',block:'start'})};
+$('#psave').onclick=()=>{
+  const n=(prompt('Name for this setting (e.g. Monthly L3 + SMA20)')||'').trim();if(!n)return;
+  const old=PR.findIndex(p=>p.n===n);
+  if(old>=0){if(!confirm('"'+n+'" already exists. Replace it?'))return;PR[old].s=snap()}
+  else PR.push({n,s:snap(),d:false});
+  savePR();drawPresets()};
+$('#gear').onclick=()=>$('#set').classList.toggle('show');
+$('#worker').onchange=e=>{S.worker=e.target.value;save()};
+$('#auto').onchange=e=>{S.auto=e.target.value;save();setAuto()};
+$('#reload').onclick=async()=>{await loadUniverse(true);queueScan()};
+let at;function setAuto(){clearInterval(at);const m=+S.auto;if(m)at=setInterval(()=>{if(!document.hidden&&!BT.cutD)scan()},m*6e4)}
+
+// ---------- scan & render ----------
+let scanId=0,results=new Map(),prog={done:0,total:0,err:0},rt;
+const sched=()=>{if(!rt)rt=setTimeout(()=>{rt=null;render()},300)};
+async function scan(){
+  const id=++scanId,list=universe();
+  results=new Map();prog={done:0,total:list.length,err:0};
+  if(!activeScans().length||!list.length){render();return}
+  let i=0;const N=(S.worker||'').trim()?16:6;
+  const run=async()=>{while(id===scanId){const k=i++;if(k>=list.length)break;const st=list[k];
+    try{const r=await evalStock(st);if(id!==scanId)return;results.set(st.s,r);if(r.err)prog.err++}
+    catch(e){if(id!==scanId)return;prog.err++;results.set(st.s,{st,err:String(e),res:{},n:0})}
+    prog.done++;sched()}};
+  await Promise.all(Array.from({length:N},run));
+  if(id===scanId){prog.t=new Date();render()}}
+function miniChart(ib,cp){
+  let bars=ib.ctx,mi0=ib.mi;
+  if(cp){const st=Math.max(0,mi0-1);bars=bars.slice(st);mi0-=st}
+  const N=bars.length,W=cp?172:320,H=cp?118:170,L=cp?4:8,R=cp?56:104,T=cp?14:16,B=cp?8:12;
+  let hi=Math.max(...bars.map(x=>x.h)),lo=Math.min(...bars.map(x=>x.l));
+  const pad=(hi-lo)*.1||1;hi+=pad;lo-=pad;
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const cw=(W-L-R)/N,bw=Math.max(3,Math.min(18,cw*.62)),X=j=>L+cw*j+cw/2;
+  const m=ib.m,cmp=ib.cmp,mi=mi0,xr=W-R+4;
+  let s=`<svg class="mini${cp?' cp':''}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inside bar mini chart">`;
+  s+=`<rect class="hm" x="${X(mi)-cw/2}" y="${T-6}" width="${cw}" height="${H-T-B+10}" rx="3"/>`;
+  s+=`<rect class="hb" x="${X(mi+1)-cw/2}" y="${T-6}" width="${cw*ib.babies}" height="${H-T-B+10}" rx="3"/>`;
+  s+=`<line class="lnb" x1="${L}" x2="${xr}" y1="${y(m.h)}" y2="${y(m.h)}"/>`;
+  if(ib.trig)s+=`<line class="lnb" x1="${L}" x2="${xr}" y1="${y(ib.trig)}" y2="${y(ib.trig)}"/>`;
+  s+=`<line class="lnl" x1="${L}" x2="${xr}" y1="${y(m.l)}" y2="${y(m.l)}"/>`;
+  s+=`<line class="lnc" x1="${X(N-1)}" x2="${xr}" y1="${y(cmp)}" y2="${y(cmp)}"/>`;
+  bars.forEach((b,j)=>{const cls=b.c>=b.o?'cu':'cd',x=X(j),yt=y(Math.max(b.o,b.c)),yb=y(Math.min(b.o,b.c));
+    s+=`<line class="${cls}" x1="${x}" x2="${x}" y1="${y(b.h)}" y2="${y(b.l)}"/><rect class="${cls}" x="${x-bw/2}" y="${yt}" width="${bw}" height="${Math.max(1.5,yb-yt)}"/>`});
+  s+=`<circle class="dc" cx="${X(N-1)}" cy="${y(cmp)}" r="2.8"/>`;
+  s+=`<text class="tm" x="${X(mi)}" y="10" text-anchor="middle">M</text>`;
+  for(let j=mi+1;j<=mi+ib.babies;j++)s+=`<text class="tm" x="${X(j)}" y="10" text-anchor="middle">B</text>`;
+  const pf=(a,b)=>cp?'':a+b;
+  const lab=[...(ib.trig?[{y:y(ib.trig),t:pf(ib.mb?'M.HIGH ':'BREAK ','')+fmt(ib.trig),c:'tb'}]:[]),...(ib.mb?[]:[{y:y(m.h),t:pf(ib.trig?'M.HIGH ':'BUY ','')+fmt(m.h),c:(ib.trig&&!cp)?'tl':'tb'}]),{y:y(cmp),t:pf('CMP ','')+fmt(cmp),c:'tc'},{y:y(m.l),t:pf('LOW ','')+fmt(m.l),c:'tl'}].sort((a,b)=>a.y-b.y);
+  for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+(cp?10:12))lab[k].y=lab[k-1].y+(cp?10:12);
+  lab.forEach(o=>s+=`<text class="${o.c}" x="${W-R+10}" y="${o.y+3.5}">${o.t}</text>`);
+  return s+'</svg>'}
+const TFL=Object.fromEntries(LTF);
+function ibExt(R){const ma=[],pv=[],leg=[];
+  if(R.ma&&R.ma.vals)for(const v of R.ma.vals){ma.push({t:v.s,v:v.v,hit:R.ma.hits.some(h=>h.k===v.id)});leg.push(`<b style="color:#a78bfa">${v.s}</b> = ${v.full} (purple line)`)}
+  if(R.pivot&&R.pivot.map){const seen=new Set();for(const q of S.pr)for(const o of [q.l,q.r]){if(!isLvInd(o.ind))continue;const k=lvKey(o.ind),key=k+o.tf;if(seen.has(key))continue;seen.add(key);
+    if(isBox(o.ind)){const nx0=isNext(o.ind);for(const kk of ['TC','BC']){const e=R.pivot.map.lv.find(l=>l.k===kk&&l.tf===o.tf);if(e)pv.push({t:LTFS[o.tf]+' '+(nx0?'T ':'')+'CPR '+(kk==='TC'?'top':'low'),v:e.v,hit:e.hit,k:kk})}leg.push(`<b style="color:#a78bfa">${LTFS[o.tf]} ${nx0?'T ':''}CPR</b> = ${TFL[o.tf]} ${nx0?'Tomorrow ':''}CPR Box (BC–TC)`);continue}
+    const e=R.pivot.map.lv.find(l=>l.k===k&&l.tf===o.tf);if(!e)continue;const nx=isNext(e.ind),lab=LTFS[o.tf]+' '+(nx?'T ':'')+k;
+    pv.push({t:lab,v:e.v,hit:e.hit,k});leg.push(`<b style="color:${LVCOL[k]}">${lab}</b> = ${TFL[o.tf]} ${nx?'Tomorrow ':''}${LVN[k]}`)}}
+  return{ma,pv,legend:leg.length?'Other lines: '+leg.join(' · '):''}}
+function ibOne(items,ext){ext=ext||{ma:[],pv:[]};
+  const RK={'1M':0,'1W':1,'1D':2},P={'1M':'M','1W':'W','1D':'D'},NM={'1M':'Month','1W':'Week','1D':'Day'};
+  const E=items.filter((it,i,a)=>a.findIndex(x=>x.tf===it.tf)===i).sort((a,b)=>RK[a.tf]-RK[b.tf]).map(it=>{const ib=it.ib,bb=ib.ctx.slice(ib.mi+1,ib.mi+1+ib.babies),bl=bb[bb.length-1]||ib.m;
+    return{tf:it.tf,p:P[it.tf],m:ib.m,b:bl,bh:ib.trig&&!ib.mb?ib.trig:Math.max(...bb.map(x=>x.h)),cmp:ib.cmp}});
+  const cmp=E[0].cmp,lines=[],xl=[...ext.ma.map(o=>({...o,c:'ma'})),...ext.pv.map(o=>({...o,c:'pv'}))];
+  E.forEach((e,g)=>{lines.push({v:e.m.h,t:e.p+'M H',c:'h',g,e},{v:e.m.l,t:e.p+'M L',c:'l',g,e},{v:e.bh,t:e.p+'B H',c:'b',g,e})});
+  const nl=lines.length+xl.length+1,W=340,R=112,H=Math.max(200,34+nl*12.5),T=12,B=16,xr=W-R,GW=46;
+  let hi=cmp,lo=cmp;xl.forEach(l=>{hi=Math.max(hi,l.v);lo=Math.min(lo,l.v)});E.forEach(e=>{hi=Math.max(hi,e.m.h,e.b.h,e.bh);lo=Math.min(lo,e.m.l,e.b.l)});
+  const pad=(hi-lo)*.08||1;hi+=pad;lo-=pad;
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B),gx=g=>6+g*GW;
+  let s=`<svg class="mini ibone" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inside bar combined chart">`;
+  const cdl=(b,x)=>{const c=b.c>=b.o?'cu':'cd',yt=y(Math.max(b.o,b.c)),yb=y(Math.min(b.o,b.c));return `<line class="${c}" x1="${x}" x2="${x}" y1="${y(b.h)}" y2="${y(b.l)}"/><rect class="${c}" x="${x-5}" y="${yt}" width="10" height="${Math.max(1.5,yb-yt)}"/>`};
+  E.forEach((e,g)=>{const x=gx(g);
+    s+=`<rect class="hm" x="${x}" y="${T-4}" width="17" height="${H-T-B+6}" rx="3"/><rect class="hb" x="${x+21}" y="${T-4}" width="17" height="${H-T-B+6}" rx="3"/>`});
+  lines.forEach(l=>{const x=gx(l.g),up=l.c!=='l'&&cmp>=l.v,cls=l.c==='l'?'lnl':'lnb';
+    s+=`<line class="${cls}${up?' lnx':''}" x1="${x}" x2="${xr}" y1="${y(l.v)}" y2="${y(l.v)}"${l.c==='b'?' stroke-dasharray="2 3"':''}/>`;l.up=up});
+  xl.forEach(l=>{s+=`<line class="${l.c==='ma'?'lma':'lpv'}${l.hit?' lnx':''}" stroke="${l.c==='ma'?'#a78bfa':LVCOL[l.k]}" x1="${gx(0)}" x2="${xr}" y1="${y(l.v)}" y2="${y(l.v)}"/>`});
+  s+=`<line class="lnc" x1="${gx(0)}" x2="${xr}" y1="${y(cmp)}" y2="${y(cmp)}"/>`;
+  E.forEach((e,g)=>{const x=gx(g);s+=cdl(e.m,x+8.5)+cdl(e.b,x+29.5);
+    s+=`<text class="tm" x="${x+8.5}" y="${H-4}" text-anchor="middle">${e.p}M</text><text class="tm" x="${x+29.5}" y="${H-4}" text-anchor="middle">${e.p}B</text>`});
+  s+=`<circle class="dc" cx="${xr}" cy="${y(cmp)}" r="3.2"/>`;
+  const lab=[...lines.map(l=>({y:y(l.v),t:`${fmt(l.v)} ${l.t}${l.up?' ✔':''}`,c:l.c==='l'?'tl':'tb'})),...xl.map(l=>({y:y(l.v),t:`${fmt(l.v)} ${l.t}${l.hit?' ✔':''}`,c:'tx',f:l.c==='ma'?'#a78bfa':LVCOL[l.k]})),{y:y(cmp),t:`${fmt(cmp)} CMP`,c:'tc'}].sort((a,b)=>a.y-b.y);
+  for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+12)lab[k].y=lab[k-1].y+12;
+  lab.forEach(o=>s+=`<text class="${o.c}" ${o.f?`fill="${o.f}" `:''}x="${xr+8}" y="${o.y+3.5}">${o.t}</text>`);
+  return s+'</svg>'}
+function vcpBox(items){
+  return items.map(it=>{const v=it.v,b=v.cx;if(!b||b.length<3)return '';
+    const W=340,H=130,T=14,B=16,L=6,R=70,N=b.length,bn=Math.min(N,v.bd+1),k0=N-bn;
+    let hi=Math.max(...b.map(x=>x.h)),lo=Math.min(...b.map(x=>x.l));const pad=(hi-lo)*.08||1;hi+=pad;lo-=pad;
+    const y=q=>T+(hi-q)/(hi-lo)*(H-T-B),cw=(W-L-R)/N,X=j=>L+cw*j+cw/2,bw=Math.max(3,Math.min(12,cw*.6));
+    const bh=Math.max(...b.slice(k0).map(x=>x.h)),bl=Math.min(...b.slice(k0).map(x=>x.l));
+    let g=`<svg class="mini" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VCP base">`;
+    g+=`<rect class="vbox" x="${L+cw*k0}" y="${y(bh)-3}" width="${cw*bn}" height="${y(bl)-y(bh)+6}" rx="4"/>`;
+    b.forEach((c,j)=>{const cls=c.c>=c.o?'cu':'cd',x=X(j);g+=`<line class="${cls}" x1="${x}" x2="${x}" y1="${y(c.h)}" y2="${y(c.l)}"/><rect class="${cls}" x="${x-bw/2}" y="${y(Math.max(c.o,c.c))}" width="${bw}" height="${Math.max(1.5,Math.abs(y(c.o)-y(c.c)))}"/>`});
+    g+=`<text class="tb" x="${W-R+6}" y="${y(bh)+3.5}">${fmt(bh)}</text><text class="tl" x="${W-R+6}" y="${y(bl)+3.5}">${fmt(bl)}</text><text class="tc" x="${W-R+6}" y="${y(b[N-1].c)+3.5}">${fmt(b[N-1].c)}</text><text class="tm" x="${L+cw*k0}" y="${H-4}">VCP BASE</text>`;
+    return `<div class="note"><b>Stage 2 VCP · ${TFN[it.tf]}</b> · box = flag / base (${v.bd} candles) · depth ${v.depth.toFixed(1)}% · flag #${v.flag}</div>${g}</svg>`}).join('')}
+const CPC={l3:'#5cc8ff',r3:'#ff7eb8',pp:'#e5e7eb',cp:'#9aa6b8',s1:'#86efac',r1:'#fb923c'};
+const ICCN={xa:'▲ Crossed Above',xb:'▼ Crossed Below',gte:'≥ above (≥ top of)',lte:'≤ below (≤ bottom of)',btw:'⟷ In between'};
+const FCN={xa:'▲ Crossed Above the zones',xb:'▼ Crossed Below the zones',gte:'≥ above the zones',lte:'≤ below the zones',btw:'⟷ In between the zones',rt:'▲ Retest bounce (crossing up again)'};
+function fvgChart(items,cmp){
+  const cols=[];items.forEach(it=>it.x.zs.forEach(z=>cols.push({tf:it.tf,z})));const cl=(items.find(it=>it.x.cl)||{x:{}}).x.cl,GUT=cl?34:0;if(cl)cmp=cl.c1;
+  const W=340,R=118,xr=W-R,CW=Math.min(40,Math.floor((xr-12-GUT)/Math.max(1,cols.length))-4),H=Math.max(190,40+cols.length*14),T=12,B=16;
+  let hi=cmp,lo=cmp;cols.forEach(c=>{hi=Math.max(hi,c.z.hi);lo=Math.min(lo,c.z.lo)});if(cl){hi=Math.max(hi,cl.c0);lo=Math.min(lo,cl.c0)}const pad=(hi-lo)*.08||1;hi+=pad;lo-=pad;
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B);let s=`<svg class="mini" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FVG and Order Block chart">`;
+  const lab=[];
+  cols.forEach((c,g)=>{const x=8+GUT+g*(CW+4),bull=c.z.k==='BF'||c.z.k==='BO',col=bull?'#22c55e':'#ef4444',fvg=c.z.k==='BF'||c.z.k==='SF',h=Math.max(3,y(c.z.lo)-y(c.z.hi));
+    s+=`<rect x="${x}" y="${y(c.z.hi)}" width="${CW}" height="${h}" rx="3" fill="${col}" fill-opacity="${fvg?.12:.4}" stroke="${col}" stroke-width="1.5" ${fvg?'stroke-dasharray="4 2"':''}/>`;
+    s+=`<line x1="${x+CW}" x2="${xr}" y1="${y(c.z.hi)}" y2="${y(c.z.hi)}" stroke="${col}" stroke-width=".8" opacity=".6"/><line x1="${x+CW}" x2="${xr}" y1="${y(c.z.lo)}" y2="${y(c.z.lo)}" stroke="${col}" stroke-width=".8" opacity=".6"/>`;
+    s+=`<text class="tm" x="${x+CW/2}" y="${H-4}" text-anchor="middle" fill="${col}" font-size="8">${LTFS[c.tf]} ${fvg?'FVG':'OB'}</text>`;
+    lab.push({y:(y(c.z.hi)+y(c.z.lo))/2,t:`${LTFS[c.tf]} ${bull?'Bull':'Bear'} ${fvg?'FVG':'OB'} ${fmt(c.z.hi)}–${fmt(c.z.lo)}`,f:col})});
+  if(cl){const top=y(cl.top),bot=y(cl.bot);s+=`<rect x="4" y="${top}" width="${xr-4}" height="${Math.max(2,bot-top)}" fill="#facc15" fill-opacity=".07" stroke="#facc15" stroke-width=".7" stroke-dasharray="2 3"/>`;
+    s+=`<line x1="11" y1="${y(cl.c0)}" x2="27" y2="${y(cl.c1)}" stroke="#38bdf8" stroke-width="2"/><circle cx="11" cy="${y(cl.c0)}" r="4" fill="#0e1529" stroke="#38bdf8" stroke-width="2"/><text x="3" y="9" font-size="7.5" fill="#38bdf8">prev→now</text>`}
+  s+=`<line x1="4" x2="${xr}" y1="${y(cmp)}" y2="${y(cmp)}" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="7 3"/><circle cx="${xr}" cy="${y(cmp)}" r="5.5" fill="#38bdf8" stroke="#fff" stroke-width="1.6"/><circle cx="${cl?27:9}" cy="${y(cmp)}" r="4.5" fill="#38bdf8" stroke="#fff" stroke-width="1.4"/>`;
+  lab.push({y:y(cmp),t:`${fmt(cmp)} ${cl?'CLOSE':'NOW'}`,f:'#fff',cmp:true});lab.sort((a,b)=>a.y-b.y);
+  for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+11.5)lab[k].y=lab[k-1].y+11.5;
+  lab.forEach(o=>s+=(o.cmp?`<rect x="${xr+5}" y="${o.y-6}" width="${R-8}" height="13" rx="4" fill="#1d6fe0"/>`:'')+`<text x="${xr+8}" y="${o.y+3.5}" fill="${o.f}" font-size="9" font-weight="${o.cmp?700:600}">${o.t}</text>`);
+  return `<div class="ibg1">${s}</svg></div><div class="note"><b style="color:#22c55e">Green</b> = Bullish · <b style="color:#ef4444">Red</b> = Bearish · <b>dashed light box</b> = FVG (gap) · <b>solid box</b> = Order Block · D / W / M = Daily / Weekly / Monthly · blue line = current price / latest close · when a Close condition is on: hollow dot = previous close, filled dot = latest close, yellow dotted band = full FVG/OB range the close is tested against</div>`}
+function icprChart(items,cmp){
+  const E=[...items].sort((a,b)=>LTF.findIndex(q=>q[0]===b.tf)-LTF.findIndex(q=>q[0]===a.tf)),lines=[];
+  E.forEach((e,g)=>{const p=LTFS[e.tf],x=e.x;[{v:x.R1,t:p+' Pivot R1',c:'r1'},{v:x.R3,t:p+' Cam R3',c:'r3',on:e.side==='bear'},{v:x.hi,t:p+' CPR top',c:'cp'},{v:x.P,t:p+' Pivot',c:'pp'},{v:x.lo,t:p+' CPR low',c:'cp'},{v:x.L3,t:p+' Cam L3',c:'l3',on:e.side==='bull'},{v:x.S1,t:p+' Pivot S1',c:'s1'}].forEach(l=>{l.g=g;lines.push(l)})});
+  const W=340,R=104,xr=W-R,GW=46,nl=lines.length+1,H=Math.max(190,30+nl*12),T=12,B=16;
+  let hi=cmp,lo=cmp;lines.forEach(l=>{hi=Math.max(hi,l.v);lo=Math.min(lo,l.v)});const pad=(hi-lo)*.08||1;hi+=pad;lo-=pad;
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B),gx=g=>8+g*GW;
+  let s=`<svg class="mini" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inside Camarilla CPR chart">`;
+  const col=sd=>sd==='bull'?'#22c55e':'#ef4444';
+  E.forEach((e,g)=>{const x=gx(g),c=col(e.side);
+    s+=`<rect x="${x}" y="${y(e.x.hi)}" width="38" height="${Math.max(2,y(e.x.lo)-y(e.x.hi))}" rx="3" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="1.4"/>`;
+    s+=`<text class="tm" x="${x+19}" y="${H-4}" text-anchor="middle" fill="${c}">${LTFS[e.tf]} ${e.side==='bull'?'BULL':'BEAR'}</text>`});
+  lines.forEach(l=>{const x=gx(l.g)+(l.c==='cp'||l.c==='pp'?0:19),st=CPC[l.c];
+    s+=`<line x1="${x}" x2="${xr}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${st}" stroke-width="${l.on?2.4:l.c==='cp'?0.9:1.2}" stroke-dasharray="${l.c==='pp'?'2 3':l.c==='cp'?'':'6 3'}" opacity="${(l.c==='l3'||l.c==='r3')&&!l.on?.6:1}"/>`});
+  s+=`<line x1="4" x2="${xr}" y1="${y(cmp)}" y2="${y(cmp)}" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="7 3"/><circle cx="${xr}" cy="${y(cmp)}" r="5.5" fill="#38bdf8" stroke="#fff" stroke-width="1.6"/><circle cx="9" cy="${y(cmp)}" r="4.5" fill="#38bdf8" stroke="#fff" stroke-width="1.4"/>`;
+  const lab=[...lines.map(l=>({y:y(l.v),t:`${fmt(l.v)} ${l.t}`,f:CPC[l.c],b:l.on})),{y:y(cmp),t:`${fmt(cmp)} NOW`,f:'#fff',b:true,cmp:true}].sort((a,b)=>a.y-b.y);
+  for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+11.5)lab[k].y=lab[k-1].y+11.5;
+  lab.forEach(o=>s+=(o.cmp?`<rect x="${xr+5}" y="${o.y-6}" width="${R-8}" height="13" rx="4" fill="#1d6fe0"/>`:'')+`<text x="${xr+8}" y="${o.y+3.5}" fill="${o.f}" font-size="10" font-weight="${o.b?700:500}">${o.t}</text>`);
+  return `<div class="ibg1">${s}</svg></div><div class="note"><b style="color:#22c55e">Green box</b> = Bullish: Camarilla L3 sits inside the CPR · <b style="color:#ef4444">Red box</b> = Bearish: Camarilla R3 sits inside the CPR · box = CPR (BC to TC) of the chosen period (default Tomorrow = next period) · lines (same period): orange Pivot R1 (top), pink Cam R3, grey CPR top / low, dotted white Pivot, light-blue Cam L3, green Pivot S1 (bottom) · D / W / M / Q / H / Y = Daily … Yearly · <b style="color:#38bdf8">blue dashed line + big dot + NOW tag = current price</b></div>`}
+function pivotMap(m){
+  const W=340,H=270,T=14,B=10,x0=86,LEN={'1D':24,'1W':48,'1M':72,'1Q':96,'6M':120,'1Y':144},cmp=m.cmp;
+  let hi=Math.max(cmp,...m.lv.map(l=>l.v)),lo=Math.min(cmp,...m.lv.map(l=>l.v));
+  const pad=(hi-lo)*.04||1;hi+=pad;lo-=pad;
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let s=`<svg class="mini" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Levels vs current price">`;
+  s+=`<line x1="8" x2="${W-6}" y1="${y(cmp)}" y2="${y(cmp)}" stroke="#2f9bff" stroke-width=".8" stroke-dasharray="1 3" opacity=".7"/>`;
+  {const bx={};m.lv.forEach(l=>{if(l.k==='BC'||l.k==='TC')(bx[l.tf]=bx[l.tf]||{})[l.k]=l.v});for(const tf in bx)if(bx[tf].BC!=null&&bx[tf].TC!=null){const a=Math.max(bx[tf].BC,bx[tf].TC),b2=Math.min(bx[tf].BC,bx[tf].TC);s+=`<rect x="${x0}" y="${y(a)}" width="${LEN[tf]}" height="${Math.max(2,y(b2)-y(a))}" fill="#a78bfa" fill-opacity=".22" stroke="#a78bfa" stroke-width="1"/>`}}
+  m.lv.forEach(l=>{s+=`<line x1="${x0}" x2="${x0+LEN[l.tf]}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${LVCOL[l.k]}" stroke-width="${l.hit?3:1.8}" stroke-linecap="round"/>`});
+  m.lv.filter(l=>Math.abs(l.v-cmp)/cmp<=.01).forEach(l=>{ // levels close to the current price: dotted line + dot
+    const yy=y(l.v);
+    s+=`<line x1="22" x2="22" y1="${y(cmp)}" y2="${yy}" stroke="${LVCOL[l.k]}" stroke-width="1.2" stroke-dasharray="1.5 3"/><line x1="22" x2="${x0}" y1="${yy}" y2="${yy}" stroke="${LVCOL[l.k]}" stroke-width="1.4" stroke-dasharray="1.5 3"/><circle cx="${x0}" cy="${yy}" r="3.2" fill="${LVCOL[l.k]}" stroke="#fff" stroke-width="1"/>`});
+  s+=`<circle cx="22" cy="${y(cmp)}" r="5" fill="#2f9bff" stroke="#fff" stroke-width="1.4"/>`;
+  s+=`<text x="32" y="${y(cmp)-8}" fill="#2f9bff" font-weight="700">${fmt(cmp)}</text>`;
+  const lab=m.lv.map(l=>({y:y(l.v),x:x0+LEN[l.tf]+5,t:`${LTFS[l.tf]} ${fmt(l.v)}`,f:LVCOL[l.k],b:l.hit})).sort((a,b)=>a.y-b.y);
+  for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+9.5)lab[k].y=lab[k-1].y+9.5;
+  lab.forEach(o=>s+=`<rect x="${o.x-1}" y="${o.y-6}" width="${o.t.length*5.6+3}" height="9.5" rx="2" fill="#0e1529" opacity=".85"/><text x="${o.x}" y="${o.y+2}" fill="${o.f}" ${o.b?'font-weight="700"':''}>${o.t}</text>`);
+  return s+`</svg><div class="note"><b style="color:${LVCOL.L3}">Camarilla L3</b> · <b style="color:${LVCOL.R3}">Camarilla R3</b> · <b style="color:${LVCOL.S1}">Pivot S1</b> · <b style="color:${LVCOL.R1}">Pivot R1</b> · <b style="color:${LVCOL.PP}">Pivot Point</b> · <b style="color:#a78bfa">CPR Box (BC–TC)</b> · line length short→long = D, W, M, Q, H, Y · blue dot = current price · dotted line + dot = level near the current price · thick = matched · levels as used in your rules (default: Tomorrow / next period)</div>`}
+function pivotBadges(p){
+  return p.hits.map(h=>h.t==='rule'
+    ?`<span class="b ${['xb','lte','lt'].includes(h.q.op)&&!h.touch?'d':''}">${h.touch?'◆ Touching · ':''}${ruleTxt(h.q).replace(/\s+/g,' ')} <i>${h.lvs||fmt(h.lv)} / ${h.rvs||fmt(h.rv)}</i></span>`
+    :h.t==='lv'
+    ?`<span class="b ${h.touch||!['xb','lte','lt'].includes(h.cond)?'':'d'}">${h.cl&&h.cl!=='cur'?CLN[h.cl].replace(' close','')+' · ':''}${h.touch?'◆ Touching':(h.src&&h.src!=='c'?SRCN[h.src]+' ':'')+LSYM[h.cond]} ${LTFS[h.tf]} ${h.from==='next'?'Next':h.from==='prev'?'Prev':'Cur'} ${LVN[h.k]} <i>${fmt(h.v)}</i></span>`
+    :`<span class="b ${(!h.touch&&(h.mode==='xb'||h.mode==='lte'))?'d':''}">${h.touch?'◆ Touching':(h.src&&h.src!=='c'?SRCN[h.src]+' ':'')+MAT[h.mode]} ${h.name} <i>${fmt(h.v)}</i></span>`).join('')}
+function row(r){
+  const act=activeScans(),c=r.chg>=0?'up':'dn',R=r.res;
+  const tags=act.filter(k=>R[k]&&R[k].ok).map(k=>`<span class="tg">${SCN[k]}</span>`).join('');
+  const star=act.length>1&&r.n>=2?`<span class="tg st">★ ${r.n}/${act.length} confirmations</span>`:'';
+  let bs='',x='';
+  if(R.pivot&&R.pivot.ok){bs+=pivotBadges(R.pivot);if(R.pivot.map&&!(R.ib&&R.ib.ok))x+=pivotMap(R.pivot.map)}
+  if(R.ma&&R.ma.ok)bs+=pivotBadges(R.ma);
+  if(R.s2&&R.s2.ok)for(const it of R.s2.items){const s=it.s2;bs+=`<span class="b">Stage 2 · ${TFN[it.tf]}</span><span class="b m">52W High ${pct(s.fromHi)}</span><span class="b m">52W Low ${pct(s.aboveLo)}</span><span class="b m">SMA ${s.per.join('/')} <i>${fmt(s.s50)} / ${fmt(s.s150)} / ${fmt(s.s200)}</i></span>`}
+  if(R.vol&&R.vol.ok){const q=R.vol.vol;bs+=`<span class="b">Volume ${q.ratio.toFixed(1)}× avg(${q.n})</span><span class="b m">Vol <i>${fvol(q.v)}</i> vs avg <i>${fvol(q.avg)}</i></span><span class="b ${q.green?'':'d'}">${q.green?'Green':'Red'} candle · ${(CTF.find(x=>x[0]===S.vtf)||[0,S.vtf])[1]}</span>`}
+  if(R.vcp&&R.vcp.ok)for(const it of R.vcp.items){const v=it.v,u=it.tf==='1D'?'d':it.tf==='1W'?'w':'m';bs+=`<span class="b">Stage 2 VCP · ${TFN[it.tf]}</span><span class="b">Rules ${v.pass}/8</span><span class="b m">Pole +${v.pole.toFixed(0)}%</span><span class="b m">Base ${v.bd}${u} · depth ${v.depth.toFixed(1)}%</span><span class="b m">Flag #${v.flag}</span>`+v.R.filter(q=>!q[1]).map(q=>`<span class="b d">✘ ${q[0]}</span>`).join('')}
+  if(R.icpr&&R.icpr.ok){for(const it of R.icpr.items){const u=LTF.find(q=>q[0]===it.tf)[1];bs+=`<span class="b ${it.side==='bear'?'d':''}">Inside Camarilla CPR · ${u} · ${S.icpr.p==='next'?'Tomorrow':S.icpr.p==='cur'?'Current':'Previous'} · ${it.side==='bull'?'Bullish (L3 inside CPR)':'Bearish (R3 inside CPR)'}</span><span class="b m">CPR <i>${fmt(it.x.lo)} – ${fmt(it.x.hi)}</i></span><span class="b m">${it.side==='bull'?'L3':'R3'} <i>${fmt(it.side==='bull'?it.x.L3:it.x.R3)}</i></span>${S.icpr.cc!=='off'?`<span class="b ${S.icpr.cc==='xb'||S.icpr.cc==='lte'?'d':''}">Latest Close ${ICCN[S.icpr.cc]} CPR</span>`:''}`}
+    x+=icprChart(R.icpr.items,r.price)}
+  if(R.fvg&&R.fvg.ok){for(const it of R.fvg.items){const zs=it.x.zs;bs+=`<span class="b ${zs.every(z=>z.k[0]==='S')?'d':''}">FVG + OB · ${TFN[it.tf]}</span>`+zs.map(z=>{const nm=FZK.find(q=>q[0]===z.k)[1];return `<span class="b ${z.k[0]==='S'?'d':''}">${nm} <i>${fmt(z.hi)}–${fmt(z.lo)}</i></span>`}).join('')+(S.fvg.cc!=='off'&&it.x.cl?`<span class="b ${S.fvg.cc==='xb'||S.fvg.cc==='lte'?'d':''}">Latest Close ${FCN[S.fvg.cc]} · <i>${fmt(it.x.cl.c1)}</i></span>`:'')+(zs.length>1?`<span class="b m">Gap between zones <i>${it.x.pct.toFixed(2)}%</i></span>`:'')}
+    x+=fvgChart(R.fvg.items,r.price)}
+  const ibi=[];
+  if(R.ib&&R.ib.ok)for(const it of R.ib.items){const ib=it.ib,tn=TFN[it.tf];
+    bs+=it.role==='mbreak'
+      ?`<span class="b">Mother High Breakout · ${tn}</span><span class="b">Price above Mother High <i>${fmt(ib.m.h)}</i></span><span class="b d">Mother Low <i>${fmt(ib.m.l)}</i></span>`
+      :it.role==='breakout'
+      ?`<span class="b">Inside Bar Breakout · ${tn}</span><span class="b">Price above baby high <i>${fmt(ib.trig)}</i></span><span class="b m">Mother High <i>${fmt(ib.m.h)}</i></span><span class="b d">Mother Low <i>${fmt(ib.m.l)}</i></span>`
+      :`<span class="b">Inside Bar Formed · ${tn}${ib.babies>1?' · '+ib.babies+' babies':''}</span><span class="b">BUY above Mother High <i>${fmt(ib.m.h)}</i></span><span class="b d">Mother Low <i>${fmt(ib.m.l)}</i></span>`;
+    ibi.push(it)}
+  if(ibi.length){const ext=ibExt(R);x+=`<div class="ibg1">${ibOne(ibi,ext)}</div><div class="note">MM / WM / DM = Monthly / Weekly / Daily Mother candle (orange) · MB / WB / DB = Baby candle (blue) · H = High, L = Low · ✔ = price is above that level (or the rule matched) · dotted = baby high · blue line = current price (CMP)</div>${ext.legend?`<div class="note">${ext.legend}</div>`:''}`}
+  if(R.vcp&&R.vcp.ok)x+=vcpBox(R.vcp.items);
+  bs+=R.ib&&R.ib.ok?`<span class="b m">CMP <i>${fmt(R.ib.items[0].ib.cmp)}</i></span>`:'';
+  return `<div class="r"><div class="rl"><a href="https://in.tradingview.com/chart/?symbol=NSE:${encodeURIComponent(r.st.s)}" target="_blank" rel="noopener">${esc(r.st.s)}</a><small>${esc(r.st.n)}</small><div class="bs">${tags}${star}</div><div class="bs">${bs}</div></div><div class="pr"><b>${fmt(r.price)}</b><small class="${c}">${r.chg>=0?'+':''}${r.chg.toFixed(2)}%</small>${r.since!=null?`<small class="${r.since>=0?'up':'dn'}">Since: ${r.since>=0?'+':''}${r.since.toFixed(1)}%</small>`:''}</div>${x?`<div class="rx">${x}</div>`:''}</div>`}
+const byRank=(a,b)=>b.n-a.n||b.chg-a.chg;
+function render(){
+  const list=universe(),act=activeScans(),all=[...results.values()],hit=all.filter(r=>r.ok);
+  $('#bar i').style.width=(prog.total?prog.done/prog.total*100:0)+'%';
+  if(!act.length){
+    $('#status').innerHTML='<span>Select a scan and its conditions above</span>';$('#counts').innerHTML='';$('#tools').innerHTML='';
+    $('#res').innerHTML='<div class="msg">Results appear instantly once you select a condition.</div>';return}
+  $('#status').innerHTML=(BT.cutD?`<span class="btb">⏪ BACKTEST · as of ${BT.d.split('-').reverse().join('-')}${BT.t?' '+BT.t:' (day close)'} · "Since" = change from then to the latest close</span>`:'')+`<span>Scanned ${prog.done}/${prog.total} · Errors ${prog.err}${prog.t?' · '+prog.t.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):''}</span><span><b class="up">${hit.length} matched</b></span>`;
+  $('#counts').innerHTML=act.map(k=>`<span class="cn">${SCN[k]} <b>${all.filter(r=>r.res&&r.res[k]&&r.res[k].ok).length}</b></span>`).join('')+(act.length>1?`<span class="cn st">★ All ${act.length} scans <b>${all.filter(r=>r.n===act.length).length}</b></span>`:'');
+  $('#tools').innerHTML=hit.length?`<button class="ib" data-tool="copy">📋 Copy TradingView list</button>`+(S.view==='sector'?`<button class="ib" data-tool="all">⇅ Expand / collapse all</button>`:''):'';
+  if(S.view==='list'){
+    hit.sort(byRank);
+    $('#res').innerHTML=hit.length?`<div class="sec">${hit.map(row).join('')}</div>`:`<div class="msg">${prog.done<prog.total?'Scanning…':'No stocks found'}</div>`;return}
+  const tot={},got={};
+  list.forEach(s=>tot[s.sec]=(tot[s.sec]||0)+1);
+  hit.forEach(r=>(got[r.st.sec]=got[r.st.sec]||[]).push(r));
+  const secs=Object.keys(tot).sort((a,b)=>(got[b]?.length||0)-(got[a]?.length||0)||a.localeCompare(b));
+  $('#res').innerHTML=secs.map(s=>{const g=got[s]||[],o=openSec.has(s);g.sort(byRank);
+    return `<div class="sec ${g.length?'':'zero'}"><div class="sh" data-sec="${esc(s)}"><b>${o?'▾':'▸'} ${esc(s)}</b><span class="cnt ${g.length?'hit':''}">${g.length} / ${tot[s]}</span></div>${o?`<div class="rows">${g.length?g.map(row).join(''):'<div class="msg" style="margin:10px">No stocks in this sector</div>'}</div>`:''}</div>`}).join('')}
+
+// ---------- boot ----------
+(async()=>{
+  drawControls();$('#res').innerHTML='<div class="msg">L
