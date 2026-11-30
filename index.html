@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -178,14 +179,17 @@ h1{font-size:17px;letter-spacing:.2px}
 </section>
 
 <main id="builder"></main>
+<div id="boot" style="margin:14px;padding:12px;border:1px solid #b45309;border-radius:12px;background:#451a03;color:#fde68a;font:13px/1.5 sans-serif">⚠ The app code did not start. The pasted index.html is probably incomplete or duplicated. Please select ALL old text in GitHub, delete it, paste the full new code once, and commit.</div>
 
 <div id="status"></div>
 <div id="counts"></div>
 <div id="bar"><i></i></div>
 <div class="tools" id="tools"></div>
 <div id="res"></div>
+<div style="text-align:center;color:#64748b;font:11px sans-serif;padding:14px">Build 30-Nov · FVG + Order Block v3</div>
 
 <script>
+try{document.getElementById('boot').remove()}catch(e){}
 try{if(/[?&]reset=1/.test(location.search))localStorage.removeItem('cps_state')}catch(e){}
 window.addEventListener('error',function(e){try{var d=document.getElementById('errbn');if(!d){d=document.createElement('div');d.id='errbn';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#7f1d1d;color:#fff;font:12px/1.4 sans-serif;padding:8px 10px';document.body.appendChild(d)}d.textContent='App error: '+e.message+' (line '+e.lineno+') — please send a screenshot'}catch(x){}});
 
@@ -1049,10 +1053,4 @@ function render(){
     $('#status').innerHTML='<span>Select a scan and its conditions above</span>';$('#counts').innerHTML='';$('#tools').innerHTML='';
     $('#res').innerHTML='<div class="msg">Results appear instantly once you select a condition.</div>';return}
   $('#status').innerHTML=(BT.cutD?`<span class="btb">⏪ BACKTEST · as of ${BT.d.split('-').reverse().join('-')}${BT.t?' '+BT.t:' (day close)'} · "Since" = change from then to the latest close</span>`:'')+`<span>Scanned ${prog.done}/${prog.total} · Errors ${prog.err}${prog.t?' · '+prog.t.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):''}</span><span><b class="up">${hit.length} matched</b></span>`;
-  $('#counts').innerHTML=act.map(k=>`<span class="cn">${SCN[k]} <b>${all.filter(r=>r.res&&r.res[k]&&r.res[k].ok).length}</b></span>`).join('')+(act.length>1?`<span class="cn st">★ All ${act.length} scans <b>${all.filter(r=>r.n===act.length).length}</b></span>`:'');
-  $('#tools').innerHTML=hit.length?`<button class="ib" data-tool="copy">📋 Copy TradingView list</button>`+(S.view==='sector'?`<button class="ib" data-tool="all">⇅ Expand / collapse all</button>`:''):'';
-  if(S.view==='list'){
-    hit.sort(byRank);
-    $('#res').innerHTML=hit.length?`<div class="sec">${hit.map(row).join('')}</div>`:`<div class="msg">${prog.done<prog.total?'Scanning…':'No stocks found'}</div>`;return}
-  const tot={},got={};
-  list.forEach
+  $('#counts').innerHTML=act.map(k=>`<span class="cn">${SCN[k]} <b>${all.filter(r=>r.res&&r.res[k]&&r.res[k].ok).length}</b></span>`).join('')+(act.length>1?`<span class="cn st">★ All ${act.length} scans <b>${a
