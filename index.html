@@ -186,6 +186,9 @@ h1{font-size:17px;letter-spacing:.2px}
 <div id="res"></div>
 
 <script>
+try{if(/[?&]reset=1/.test(location.search))localStorage.removeItem('cps_state')}catch(e){}
+window.addEventListener('error',function(e){try{var d=document.getElementById('errbn');if(!d){d=document.createElement('div');d.id='errbn';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#7f1d1d;color:#fff;font:12px/1.4 sans-serif;padding:8px 10px';document.body.appendChild(d)}d.textContent='App error: '+e.message+' (line '+e.lineno+') — please send a screenshot'}catch(x){}});
+
 const $=s=>document.querySelector(s);
 const cl=(x,a,b,d)=>{x=+x;return isFinite(x)?Math.min(b,Math.max(a,x)):d};
 const LVN={L3:'Camarilla L3',R3:'Camarilla R3',S1:'Pivot S1',R1:'Pivot R1',PP:'Pivot Point'};
@@ -777,7 +780,7 @@ ${BT.d?`<div class="ui-row2"><button class="ib" data-bt="clear">✖ Clear backte
 </div></div>
 ${warn?`<div class="ui-warn">⚠ ${warn}</div>`:''}
 `+SCANS.map(([k,l])=>{const on=S.scans.includes(k),o=openUI.has('c-'+k);
-  return `<div class="ui-card ${on?'on':''} ${o?'ui-open':''}"><div class="ui-head" data-tg="c-${k}"><div class="ui-ico">${SICON[k]}</div><div class="ui-tt"><b>${l}</b><small>${on?summ(k):'Off · tap the switch to use this scan'}</small></div><button class="ui-sw ${on?'on':''}" data-g="scan" data-v="${k}" aria-label="Switch ${l} on or off"></button><span class="ui-chev">▾</span></div>${o?`<div class="ui-body">${scanBody(k)}</div>`:''}</div>`}).join('');
+  try{return `<div class="ui-card ${on?'on':''} ${o?'ui-open':''}"><div class="ui-head" data-tg="c-${k}"><div class="ui-ico">${SICON[k]}</div><div class="ui-tt"><b>${l}</b><small>${on?summ(k):'Off · tap the switch to use this scan'}</small></div><button class="ui-sw ${on?'on':''}" data-g="scan" data-v="${k}" aria-label="Switch ${l} on or off"></button><span class="ui-chev">▾</span></div>${o?`<div class="ui-body">${scanBody(k)}</div>`:''}</div>`}catch(e){return `<div class="ui-card"><div class="ui-head"><div class="ui-ico">${SICON[k]||'⚠️'}</div><div class="ui-tt"><b>${l}</b><small>Display error: ${String(e.message).replace(/[<>&]/g,'')}</small></div></div></div>`}}).join('');
   $('#worker').value=S.worker||'';$('#auto').value=S.auto||'0'}
 function applyG(g,v,b){
   if(g==='scan'){const i=S.scans.indexOf(v);if(i<0){S.scans.push(v);openUI.add('c-'+v)}else S.scans.splice(i,1)}
@@ -1052,12 +1055,4 @@ function render(){
     hit.sort(byRank);
     $('#res').innerHTML=hit.length?`<div class="sec">${hit.map(row).join('')}</div>`:`<div class="msg">${prog.done<prog.total?'Scanning…':'No stocks found'}</div>`;return}
   const tot={},got={};
-  list.forEach(s=>tot[s.sec]=(tot[s.sec]||0)+1);
-  hit.forEach(r=>(got[r.st.sec]=got[r.st.sec]||[]).push(r));
-  const secs=Object.keys(tot).sort((a,b)=>(got[b]?.length||0)-(got[a]?.length||0)||a.localeCompare(b));
-  $('#res').innerHTML=secs.map(s=>{const g=got[s]||[],o=openSec.has(s);g.sort(byRank);
-    return `<div class="sec ${g.length?'':'zero'}"><div class="sh" data-sec="${esc(s)}"><b>${o?'▾':'▸'} ${esc(s)}</b><span class="cnt ${g.length?'hit':''}">${g.length} / ${tot[s]}</span></div>${o?`<div class="rows">${g.length?g.map(row).join(''):'<div class="msg" style="margin:10px">No stocks in this sector</div>'}</div>`:''}</div>`}).join('')}
-
-// ---------- boot ----------
-(async()=>{
-  drawControls();$('#res').innerHTML='<div class="msg">L
+  list.forEach
