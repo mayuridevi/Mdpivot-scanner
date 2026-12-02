@@ -19,7 +19,7 @@ const tfShort=a=>a.length?a.map(t=>LTFS[t]).join(', '):'–';
 const MSYM={xa:'▲',xb:'▼',gte:'≥',lte:'≤'};
 function summ(k){
   if(k==='pivot')return S.pr.length?`${S.pr.length} rule${S.pr.length>1?'s':''}${S.pr.length>1?' · '+(S.comb==='all'?'AND':'OR'):''} · ${ruleTxt(S.pr[0]).replace(/\s+/g,' ')}${S.pr.length>1?' …':''}`:'Tap to add rules';
-  if(k==='ma'){const a=S.mas.filter(m=>m.mode!=='off').map(m=>`${maName(m)} ${MSYM[m.mode]}`);return a.length?a.join(' · '):'Tap to set MA conditions'}
+  if(k==='ma'){const a=S.mas.filter(m=>m.mode!=='off').map(m=>`${maName(m)} ${MSYM[m.mode]}`);return a.length?a.join(' · ')+(S.mas.filter(m=>m.mode!=='off').length>1&&(S.mcomb==='any'||S.mpick.length)?` · ${S.mcomb==='any'?'ANY':'ALL'}${S.mpick.length?' of '+S.mas.filter(m=>m.mode!=='off').map((m,i)=>S.mpick.includes(m.id)?i+1:0).filter(Boolean).join(','):''}`:''):'Tap to set MA conditions'}
   if(k==='fvg')return S.fvg.k.length&&S.fvg.t.length?`${S.fvg.k.map(q=>FZK.find(z=>z[0]===q)[1].replace('Bullish','Bull').replace('Bearish','Bear').replace('Order Block','OB')).join(' + ')} · ${tfShort(S.fvg.t)}${S.fvg.cc!=='off'?' · Close '+({xa:'▲',xb:'▼',gte:'≥',lte:'≤',btw:'⟷',rt:'↻▲'})[S.fvg.cc]:''}${S.fvg.t.length>1?' · '+(S.fvg.c==='all'?'AND':'OR'):''}`:'Pick zones and timeframes';
   if(k==='icpr')return S.icpr.t.length?`${S.icpr.d==='bull'?'Bullish':S.icpr.d==='bear'?'Bearish':'Bull+Bear'}${S.icpr.cc!=='off'?' · Close '+({xa:'▲',xb:'▼',gte:'≥',lte:'≤',btw:'⟷'})[S.icpr.cc]+' CPR':''} · ${tfShort(S.icpr.t)} · ${S.icpr.c==='all'?'AND':'OR'} · ${S.icpr.p==='next'?'Tomorrow':S.icpr.p==='cur'?'Current':'Previous'}`:'Pick a timeframe';
   if(k==='s2')return S.s2.t.length?`${tfShort(S.s2.t)} · ${S.s2.c==='all'?'AND':'OR'}`:'Pick a timeframe';
@@ -28,9 +28,16 @@ function summ(k){
   if(k==='vol')return `${(CTF.find(x=>x[0]===S.vtf)||[0,S.vtf])[1]} · ${S.vol.mult}× · avg ${S.vol.n}`;
   return ''}
 const SICON={pivot:'🎯',ma:'📉',s2:'🚀',ib:'🕯️',vcp:'🚩',vol:'🔊',icpr:'🧲',fvg:'🧱'};
+const maAct=()=>S.mas.filter(m=>m.mode!=='off');
+function maCombo(){const a=maAct();if(a.length<2)return '';
+  const sel=S.mpick.filter(q=>a.some(m=>m.id===q));
+  return `<div class="ui-sub on" style="padding:10px 12px"><div class="ui-lab" style="margin:0 0 6px">HOW TO COMBINE THE MA CONDITIONS</div>
+${fld('Conditions to use (tap to choose; none chosen = all of them)',chipsRow('mpick',a.map((m,i)=>[m.id,`${i+1} · ${m.type.toUpperCase()}${m.n} ${LTFS[m.tf]} ${MSYM[m.mode]}`]),sel))}
+${fld('Match when',dd('data-g="mcomb"',[['all','ALL of them together (AND)'],['any','ANY ONE of them (OR)']],S.mcomb))}
+<div class="note">Example: with 3 conditions, tap 1 and 3 and choose ALL → stocks must satisfy condition 1 AND condition 3 (condition 2 is ignored). Choose ANY ONE → stocks matching 1 or 3 are shown. The numbers match the numbered MAs above.</div></div>`}
 function maRows(){
   return S.mas.map(m=>{const o=openMA.has(m.id);
-    return `<div class="ui-sub ${m.mode!=='off'?'on':''} ${o?'ui-open':''}"><div class="ui-ah" data-m="tog" data-id="${m.id}"><b>${maName(m)}<small>${m.mode==='off'?'Off':MAT[m.mode]}</small></b><span class="ui-chev">▾</span></div>${o?`<div class="ui-ab">
+    return `<div class="ui-sub ${m.mode!=='off'?'on':''} ${o?'ui-open':''}"><div class="ui-ah" data-m="tog" data-id="${m.id}"><b>${m.mode==='off'?'':`<span style="color:var(--acc)">${maAct().indexOf(m)+1} · </span>`}${maName(m)}<small>${m.mode==='off'?'Off':MAT[m.mode]}</small></b><span class="ui-chev">▾</span></div>${o?`<div class="ui-ab">
 ${fld('Condition',dd(`data-m="mode" data-id="${m.id}"`,MAOPT,m.mode))}
 <div class="ui-grid">${fld('Type',dd(`data-m="type" data-id="${m.id}"`,MATYPES,m.type))}${fld('Period (candles)',`<input type="number" inputmode="numeric" min="2" max="500" value="${m.n}" data-m="n" data-id="${m.id}">`)}</div>
 ${fld('MA chart timeframe',dd(`data-m="tf" data-id="${m.id}"`,MATF,m.tf))}
@@ -59,10 +66,11 @@ ${info('i-pv','What the names mean','<b>CPR Box / Tomorrow CPR Box</b> = the zon
   if(k==='ma')return `
 ${fld('Latest Close timeframe',dd('data-g="mtf"',CTF,S.mtf))}
 <div class="ui-grid">${fld('Match when',dd('data-g="mmode"',[['cross','Crossed'],['touch','Touching MA']],S.mmode))}${fld('Price used',dd('data-g="msrc"',SRCK.map(x=>[x,SRCN[x]]),S.msrc))}</div>
-<div class="note">Match when applies to Crossed Above / Below conditions. The price is taken from the Latest Close timeframe; each MA has its own type, period and timeframe. All MAs with a condition must match together.</div>
+<div class="note">Match when applies to Crossed Above / Below conditions. The price is taken from the Latest Close timeframe; each MA has its own type, period and timeframe. How the MA conditions combine is set in the box under the list below.</div>
 <div class="ui-lab" style="margin-top:12px">MOVING AVERAGES</div>
 ${maRows()}
-<div class="ui-row2"><button class="ib" data-m="add">➕ Add another MA</button></div>`;
+<div class="ui-row2"><button class="ib" data-m="add">➕ Add another MA</button></div>
+${maCombo()}`;
   if(k==='icpr')return `
 ${fld('Timeframes (tap one or more)',chipsRow('icprt',LTF,S.icpr.t))}
 ${fld('Between timeframes',dd('data-g="icprc"',ANYALL,S.icpr.c))}
@@ -104,4 +112,4 @@ ${fld('Latest candle timeframe',dd('data-g="vtf"',CTF,S.vtf))}
 ${fld('Candle colour',dd('data-g="vgreen"',[[0,'Any'],[1,'Green only (close > open)']],S.vol.green?1:0))}
 ${info('i-vol','How Volume Spike works','Latest candle volume ÷ average volume of the previous N candles (SMA, the latest candle is not included). For a candle that is still forming (15 min, 1 hour, today\'s Daily) the volume so far is counted, so a spike may appear later in the candle.')}`;
   return ''}
-window.__pc=(window.__pc||0)+1;
+(window.__pp=window.__pp||[]).push(4);
