@@ -53,7 +53,7 @@ const FALLBACK=[['RELIANCE','Reliance Industries','Oil & Gas'],['TCS','TCS','IT'
 // ---------- state ----------
 const DEF={uni:'nifty500',ctf:'1D',side:'above',lmode:'next',comb:'any',view:'sector',
  lv:{L3:[],R3:[],S1:[],R1:[]},ma:{d20:'off',d50:'off',d200:'off',w20:'off',w200:'off'},mas:null,
- mtf:undefined,scans:['pivot'],scomb:'any',s2:undefined,icpr:undefined,fvg:undefined,vcpt:undefined,ib:undefined,ibtf:'1D',vtf:'1D',vol:{n:20,mult:2,green:0},ibmode:'form',pmode:'cross',mmode:'cross',psrc:'c',msrc:'c',vcp:{pole:30,depth:20,minb:5,maxb:40,req:8},worker:'',auto:'0'};
+ mtf:undefined,scans:['pivot'],scomb:'any',s2:undefined,icpr:undefined,fvg:undefined,vcpt:undefined,ib:undefined,ibtf:'1D',vtf:'1D',vol:{n:20,mult:2,green:0},ibmode:'form',pmode:'cross',mmode:'cross',mcomb:'all',mpick:[],psrc:'c',msrc:'c',vcp:{pole:30,depth:20,minb:5,maxb:40,req:8},worker:'',auto:'0'};
 let S=JSON.parse(JSON.stringify(DEF));
 try{S=JSON.parse(JSON.stringify(Object.assign({},DEF,JSON.parse(localStorage.cps_state||'{}'))))}catch(e){}
 function fixS(){
@@ -98,9 +98,9 @@ function fixS(){
    S.ib={f:tfs(o.f),fc:o.fc==='all'?'all':'any',b:tfs(o.b),bc:o.bc==='all'?'all':'any',m:tfs(o.m),mc:o.mc==='all'?'all':'any'}}
   S.vtf=CTFV.includes(S.vtf)?S.vtf:'1D';
   {const o=Object.assign({},DEF.vol,S.vol||{});o.n=Math.round(cl(o.n,3,200,20));o.mult=cl(o.mult,1,50,2);o.green=o.green?1:0;S.vol=o}
-  S.psrc=SRCK.includes(S.psrc)?S.psrc:'c';S.msrc=SRCK.includes(S.msrc)?S.msrc:'c';S.pmode=S.pmode==='touch'?'touch':'cross';S.mmode=S.mmode==='touch'?'touch':'cross';
+  S.psrc=SRCK.includes(S.psrc)?S.psrc:'c';S.msrc=SRCK.includes(S.msrc)?S.msrc:'c';S.pmode=S.pmode==='touch'?'touch':'cross';S.mmode=S.mmode==='touch'?'touch':'cross';S.mcomb=S.mcomb==='any'?'any':'all';S.mpick=(Array.isArray(S.mpick)?S.mpick:[]).filter((q,i,a)=>S.mas.some(m=>m.id===q)&&a.indexOf(q)===i);
   const v=Object.assign({},DEF.vcp,S.vcp||{});
   v.pole=cl(v.pole,5,300,30);v.depth=cl(v.depth,3,60,20);v.minb=Math.round(cl(v.minb,3,60,5));v.maxb=Math.round(cl(v.maxb,5,120,40));v.req=Math.round(cl(v.req,5,8,8));
   if(v.minb>v.maxb)[v.minb,v.maxb]=[v.maxb,v.minb];
   S.vcp=v}
-window.__pc=(window.__pc||0)+1;
+(window.__pp=window.__pp||[]).push(1);
