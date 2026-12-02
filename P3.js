@@ -96,11 +96,11 @@ async function evalMA(sym){
   const cs=await series(sym,S.mtf);
   if(cs.length<2)return r;
   const n=cs.length,mk=S.msrc,last=cs[n-1][mk],prev=cs[n-2][mk];
-  let maOk=true;
+  const oks={};
   for(const m of S.mas){if(m.mode==='off')continue;
     const ms=await series(sym,m.tf);
     const a=maValue(ms,m.type,m.n);
-    if(a==null){maOk=false;continue}
+    if(a==null){oks[m.id]=false;continue}
     r.vals.push({s:m.type.toUpperCase()+m.n+' '+LTFS[m.tf],full:m.type.toUpperCase()+' '+m.n+' '+TFN[m.tf],v:a,id:m.id});
     // Close = Latest Close timeframe chosen above; MA = the MA's own timeframe, type and period
     const mode=m.mode;
@@ -110,8 +110,9 @@ async function evalMA(sym){
             :mode==='xb'?(prev>=a&&last<a)
             :mode==='gte'?(last>=a)
             :mode==='lte'?(last<=a):false;
-    if(ok)r.hits.push({t:'ma',k:m.id,name:maName(m),v:a,mode,touch:tch,src:mk});else maOk=false}
-  r.ok=maOk;
+    oks[m.id]=ok;if(ok)r.hits.push({t:'ma',k:m.id,name:maName(m),v:a,mode,touch:tch,src:mk})}
+  {const ids=Object.keys(oks),pk=S.mpick.filter(q=>ids.includes(q)),use=pk.length?pk:ids;
+   r.ok=use.length>0&&(S.mcomb==='any'?use.some(q=>oks[q]):use.every(q=>oks[q]))}
   return r}
 
 async function evalStock(st){
@@ -194,4 +195,4 @@ async function loadUniverse(force){
   else us.textContent=`Stock list: ${Object.keys(d).length} stocks${bad.length?' · not found: '+bad.join(', '):''}`;
   Object.values(d).forEach(o=>{if(!o.sec)o.sec='Unclassified'});
   STK=d;if(okc)try{localStorage.cps_uni=JSON.stringify({ts:Date.now(),d})}catch(e){}}
-window.__pc=(window.__pc||0)+1;
+(window.__pp=window.__pp||[]).push(3);
