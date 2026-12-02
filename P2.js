@@ -4,13 +4,15 @@ const save=()=>{try{localStorage.cps_state=JSON.stringify(S)}catch(e){}};
 // ---------- saved settings (presets) ----------
 let PR=[];try{PR=JSON.parse(localStorage.cps_presets||'[]');if(!Array.isArray(PR))PR=[]}catch(e){PR=[]}
 const savePR=()=>{try{localStorage.cps_presets=JSON.stringify(PR)}catch(e){}};
-const PKEYS=['fvg','uni','ctf','mtf','lmode','side','comb','view','lv','lc','pr','mas','scans','scomb','s2','icpr','vcpt','ib','ibtf','vtf','vol','ibmode','pmode','mmode','psrc','msrc','vcp'];
+const PKEYS=['fvg','uni','ctf','mtf','lmode','side','comb','view','lv','lc','pr','mas','scans','scomb','s2','icpr','vcpt','ib','ibtf','vtf','vol','ibmode','pmode','mmode','mcomb','mpick','psrc','msrc','vcp'];
 const snap=()=>JSON.parse(JSON.stringify(Object.fromEntries(PKEYS.map(k=>[k,S[k]]))));
 function applyP(p){const x=JSON.parse(JSON.stringify(p.s||{}));
   for(const k of PKEYS)if(x[k]!==undefined)S[k]=x[k];
   if(x.mas===undefined&&x.ma){S.ma=x.ma;S.mas=null}
   if(x.scans===undefined)S.scans=['pivot'];
   if(x.mtf===undefined)S.mtf=undefined;
+  if(x.mcomb===undefined)S.mcomb='all';
+  if(x.mpick===undefined)S.mpick=[];
   if(x.lc===undefined)S.lc=undefined;
   if(x.pr===undefined)S.pr=undefined;
   if(x.ib===undefined)S.ib=undefined;
@@ -170,4 +172,4 @@ async function evalVol(sym){
   if(!(avg>0)||last.v==null)return{ok:false};
   const ratio=last.v/avg,green=last.c>last.o;
   return{ok:ratio>=S.vol.mult&&(!S.vol.green||green),vol:{v:last.v,avg,ratio,green,n:N}}}
-window.__pc=(window.__pc||0)+1;
+(window.__pp=window.__pp||[]).push(2);
