@@ -24,6 +24,8 @@ function applyG(g,v,b){
   else if(g==='icprc')S.icpr.c=v;
   else if(g==='icprp')S.icpr.p=v;
   else if(g==='fvgk'||g==='fvgt'){const a=S.fvg[g==='fvgk'?'k':'t'],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+  else if(g==='mpick'){const a=S.mpick,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+  else if(g==='mcomb')S.mcomb=v;
   else if(g==='fvgc')S.fvg.c=v;
   else if(g==='fvgcc')S.fvg.cc=v;
   else if(g==='fvgct')S.fvg.ct=v;
@@ -142,4 +144,4 @@ function miniChart(ib,cp){
   for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+(cp?10:12))lab[k].y=lab[k-1].y+(cp?10:12);
   lab.forEach(o=>s+=`<text class="${o.c}" x="${W-R+10}" y="${o.y+3.5}">${o.t}</text>`);
   return s+'</svg>'}
-window.__pc=(window.__pc||0)+1;
+(window.__pp=window.__pp||[]).push(5);
