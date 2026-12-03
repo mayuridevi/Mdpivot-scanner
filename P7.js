@@ -75,5 +75,5 @@ function render(){
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})
 })();
 
-try{if(window.__pc===6)document.getElementById('boot').remove()}catch(e){}
+try{if((window.__pp||[]).length===6)document.getElementById('boot').remove()}catch(e){}
 
