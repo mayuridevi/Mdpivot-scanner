@@ -185,7 +185,7 @@ h1{font-size:17px;letter-spacing:.2px}
 <div id="bar"><i></i></div>
 <div class="tools" id="tools"></div>
 <div id="res"></div>
-<div style="text-align:center;color:#64748b;font:11px sans-serif;padding:14px">Build 30-Nov · split v6 · MA combine</div>
+<div style="text-align:center;color:#64748b;font:11px sans-serif;padding:14px">Build 30-Nov · split v7</div>
 
 <script src="P1.js?v=6"></script>
 <script src="P2.js?v=6"></script>
@@ -194,6 +194,6 @@ h1{font-size:17px;letter-spacing:.2px}
 <script src="P5.js?v=6"></script>
 <script src="P6.js?v=6"></script>
 <script src="P7.js?v=6"></script>
-<script>window.addEventListener('load',function(){setTimeout(function(){var b=document.getElementById('boot');if(!b)return;var ok=window.__pp||[],miss=[];for(var i=1;i<=6;i++)if(ok.indexOf(i)<0)miss.push('p'+i+'.js');b.textContent='⚠ App did not start. Missing or incomplete GitHub file(s): '+(miss.join(', ')||'none (see red error bar)')+'. Create or re-paste exactly these files, then reopen the app.'},400)})</script>
+<script>window.addEventListener('load',function(){setTimeout(function(){var b=document.getElementById('boot');if(!b)return;var ok=window.__pp||[],miss=[];for(var i=1;i<=6;i++)if(ok.indexOf(i)<0)miss.push('p'+i+'.js');if(!miss.length){b.remove();return}b.textContent='⚠ App did not start. Missing or incomplete GitHub file(s): '+(miss.join(', ')||'none (see red error bar)')+'. Create or re-paste exactly these files, then reopen the app.'},400)})</script>
 </body>
 </html>
