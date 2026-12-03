@@ -81,4 +81,4 @@ function icprChart(items,cmp){
   for(let k=1;k<lab.length;k++)if(lab[k].y<lab[k-1].y+11.5)lab[k].y=lab[k-1].y+11.5;
   lab.forEach(o=>s+=(o.cmp?`<rect x="${xr+5}" y="${o.y-6}" width="${R-8}" height="13" rx="4" fill="#1d6fe0"/>`:'')+`<text x="${xr+8}" y="${o.y+3.5}" fill="${o.f}" font-size="10" font-weight="${o.b?700:500}">${o.t}</text>`);
   return `<div class="ibg1">${s}</svg></div><div class="note"><b style="color:#22c55e">Green box</b> = Bullish: Camarilla L3 sits inside the CPR · <b style="color:#ef4444">Red box</b> = Bearish: Camarilla R3 sits inside the CPR · box = CPR (BC to TC) of the chosen period (default Tomorrow = next period) · lines (same period): orange Pivot R1 (top), pink Cam R3, grey CPR top / low, dotted white Pivot, light-blue Cam L3, green Pivot S1 (bottom) · D / W / M / Q / H / Y = Daily … Yearly · <b style="color:#38bdf8">blue dashed line + big dot + NOW tag = current price</b></div>`}
-window.__pc=(window.__pc||0)+1;
+(window.__pp=window.__pp||[]).push(6);
